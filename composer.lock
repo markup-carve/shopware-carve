@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "87cd75345c5251ee26da8c67cf88c55e",
+    "content-hash": "18bd078c4a56846c9c1a55e5a77c11fa",
     "packages": [
         {
             "name": "brick/math",
@@ -4236,16 +4236,16 @@
         },
         {
             "name": "php-collective/djot",
-            "version": "0.1.35",
+            "version": "0.1.36",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-collective/djot-php.git",
-                "reference": "709058dd11572cd861aab35919244e12d84431a5"
+                "reference": "3274f7b71a7227b71b7eadef4d21f996d4d92db2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-collective/djot-php/zipball/709058dd11572cd861aab35919244e12d84431a5",
-                "reference": "709058dd11572cd861aab35919244e12d84431a5",
+                "url": "https://api.github.com/repos/php-collective/djot-php/zipball/3274f7b71a7227b71b7eadef4d21f996d4d92db2",
+                "reference": "3274f7b71a7227b71b7eadef4d21f996d4d92db2",
                 "shasum": ""
             },
             "require": {
@@ -4290,7 +4290,7 @@
             ],
             "support": {
                 "issues": "https://github.com/php-collective/djot-php/issues",
-                "source": "https://github.com/php-collective/djot-php/tree/0.1.35"
+                "source": "https://github.com/php-collective/djot-php/tree/0.1.36"
             },
             "funding": [
                 {
@@ -4298,7 +4298,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-11T11:34:56+00:00"
+            "time": "2026-11-30T06:10:55+00:00",
+            "published-time": "2026-11-30T06:11:18+00:00"
         },
         {
             "name": "phpseclib/phpseclib",
