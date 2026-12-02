@@ -294,9 +294,10 @@ Fragment links are not checked, because their target can live elsewhere on the
 storefront page. System writes, such as migrations and `carve:convert`, pass.
 The setting is off by default: turning it on means existing content with
 findings cannot be saved until it is fixed, so run `carve:lint` first.
-Spelling findings count too: a `---` thematic break (`thematic-break-spelling`)
-or a deprecated alignment prefix such as `|=>` (`deprecated-cell-alignment`)
-blocks the save until it is rewritten as `***` or `|={>}`.
+Migration notices, such as a `---` thematic break (`thematic-break-spelling`)
+or a deprecated alignment prefix such as `|=>` (`deprecated-cell-alignment`),
+count only for content whose frontmatter declares `carve: 0.1`. They block the
+save until the source is rewritten as `***` or `|={>}`.
 Layout overrides stored on products and categories (`slotConfig`) are not
 checked.
 
@@ -364,7 +365,7 @@ repository and no local clone.
 
 Pulled in by the plugin's own `composer.json`. Until carve-php 0.2 is released, the plugin
 pins an engine commit through a VCS repository
-(`markup-carve/carve-php: dev-next2#<sha>`):
+(`markup-carve/carve-php: dev-main#<sha>`):
 
 ```bash
 composer require markup-carve/shopware-carve
