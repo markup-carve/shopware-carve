@@ -67,6 +67,7 @@ if ($specDir !== null) {
 $wrong = [];
 $threw = 0;
 $rendered = 0;
+$attempted = 0;
 foreach ($examples as $example) {
     if (!is_array($example) || ($example['kind'] ?? '') !== 'render') {
         continue;
@@ -87,6 +88,7 @@ foreach ($examples as $example) {
     }
     $input = is_string($example['input'] ?? null) ? $example['input'] : '';
     $options = is_array($example['options'] ?? null) ? $example['options'] : [];
+    $attempted++;
     try {
         $got = Carve::render($input, $options);
     } catch (Throwable) {
@@ -105,7 +107,7 @@ foreach ($examples as $example) {
     }
 }
 
-if ($rendered > 0 && $threw === $rendered) {
+if ($attempted > 0 && $threw === $attempted) {
     fwrite(STDERR, "::error::every render example threw, so the installed engine does not run\n");
     exit(1);
 }
