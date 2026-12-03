@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "61ecd2a77cb6f3756c5178448daef5c1",
+    "content-hash": "3fd6fa3b8041af6f15dd4a64069b0cb8",
     "packages": [
         {
             "name": "brick/math",
@@ -2927,8 +2927,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-01T12:13:14+00:00",
-            "published-time": "2026-12-01T12:13:25+00:00"
+            "time": "2026-12-01T12:13:14+00:00"
         },
         {
             "name": "league/config",
@@ -3651,12 +3650,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/markup-carve/carve-php.git",
-                "reference": "16069d2b7542f95483946bfe14ccdf2e45ee85d6"
+                "reference": "0d2e56c680fffccfc5b9fc12052344b61d36f01e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/markup-carve/carve-php/zipball/16069d2b7542f95483946bfe14ccdf2e45ee85d6",
-                "reference": "16069d2b7542f95483946bfe14ccdf2e45ee85d6",
+                "url": "https://api.github.com/repos/markup-carve/carve-php/zipball/0d2e56c680fffccfc5b9fc12052344b61d36f01e",
+                "reference": "0d2e56c680fffccfc5b9fc12052344b61d36f01e",
                 "shasum": ""
             },
             "require": {
@@ -3757,7 +3756,7 @@
                     "url": "https://github.com/dereuromark"
                 }
             ],
-            "time": "2026-12-03T01:41:50+00:00"
+            "time": "2026-12-03T22:02:13+00:00"
         },
         {
             "name": "masterminds/html5",
@@ -4298,8 +4297,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-30T06:10:55+00:00",
-            "published-time": "2026-11-30T06:11:18+00:00"
+            "time": "2026-11-30T06:10:55+00:00"
         },
         {
             "name": "phpseclib/phpseclib",
@@ -11834,8 +11832,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-08-22T07:38:16+00:00",
-            "published-time": "2026-08-22T07:38:30+00:00"
+            "time": "2026-08-22T07:38:16+00:00"
         },
         {
             "name": "phpunit/php-code-coverage",
@@ -13527,5 +13524,5 @@
         "php": "^8.2"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }
