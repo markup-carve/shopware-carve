@@ -16,8 +16,7 @@ license.
 
 > This package is pre-1.0. Syntax and output may change before 1.0. Pin
 > versions and review the carve-php changelog before upgrading. `main` targets
-> Carve 0.2 and requires the published carve-php 0.2 series. Carve 0.1 users stay on
-> the `0.1` branch.
+> Carve 0.2 and requires the published carve-php 0.2 series.
 
 ## Install
 
