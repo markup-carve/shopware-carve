@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3fd6fa3b8041af6f15dd4a64069b0cb8",
+    "content-hash": "edd2585a76230aabc6ebe17dce1d8c1c",
     "packages": [
         {
             "name": "brick/math",
@@ -3646,16 +3646,16 @@
         },
         {
             "name": "markup-carve/carve-php",
-            "version": "dev-main",
+            "version": "0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/markup-carve/carve-php.git",
-                "reference": "0d2e56c680fffccfc5b9fc12052344b61d36f01e"
+                "reference": "fb0f83e82be9c780810c3625022c67361e889140"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/markup-carve/carve-php/zipball/0d2e56c680fffccfc5b9fc12052344b61d36f01e",
-                "reference": "0d2e56c680fffccfc5b9fc12052344b61d36f01e",
+                "url": "https://api.github.com/repos/markup-carve/carve-php/zipball/fb0f83e82be9c780810c3625022c67361e889140",
+                "reference": "fb0f83e82be9c780810c3625022c67361e889140",
                 "shasum": ""
             },
             "require": {
@@ -3669,7 +3669,7 @@
                 "league/commonmark": "^2.10.10",
                 "php-collective/code-sniffer": "^0.6.8",
                 "php-collective/djot": "^0.1.36",
-                "phpstan/phpstan": "^2.1.32",
+                "phpstan/phpstan": ">=2.1.32 <2.4",
                 "phpunit/phpunit": "^11.0 || ^12.0 || ^13.0"
             },
             "suggest": {
@@ -3678,7 +3678,6 @@
                 "league/commonmark": "Required for Markdown and GFM import (^2.10.10).",
                 "php-collective/djot": "Required for Djot import (^0.1.36)."
             },
-            "default-branch": true,
             "bin": [
                 "bin/carve"
             ],
@@ -3688,40 +3687,7 @@
                     "MarkupCarve\\Carve\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "MarkupCarve\\Carve\\Test\\": "tests/"
-                }
-            },
-            "scripts": {
-                "check": [
-                    "@cs-check",
-                    "@complexity",
-                    "@stan",
-                    "@test"
-                ],
-                "cs-check": [
-                    "phpcs --colors --parallel=16"
-                ],
-                "complexity": [
-                    "@php scripts/check-complexity.php"
-                ],
-                "cs-fix": [
-                    "phpcbf --colors --parallel=16"
-                ],
-                "fuzz": [
-                    "@php -d pcov.enabled=0 scripts/fuzz.php"
-                ],
-                "stan": [
-                    "phpstan analyze --memory-limit=1G"
-                ],
-                "tables-check": [
-                    "@php scripts/generate-tables.php --check"
-                ],
-                "test": [
-                    "@php -d pcov.enabled=0 vendor/bin/phpunit"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -3747,16 +3713,17 @@
                 "renderer"
             ],
             "support": {
-                "source": "https://github.com/markup-carve/carve-php/tree/main",
-                "issues": "https://github.com/markup-carve/carve-php/issues"
+                "issues": "https://github.com/markup-carve/carve-php/issues",
+                "source": "https://github.com/markup-carve/carve-php/tree/0.2.0"
             },
             "funding": [
                 {
-                    "type": "github",
-                    "url": "https://github.com/dereuromark"
+                    "url": "https://github.com/dereuromark",
+                    "type": "github"
                 }
             ],
-            "time": "2026-12-03T22:02:13+00:00"
+            "time": "2026-12-04T11:07:59+00:00",
+            "published-time": "2026-12-04T11:31:48+00:00"
         },
         {
             "name": "masterminds/html5",
@@ -13515,14 +13482,12 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "markup-carve/carve-php": 20
-    },
+    "stability-flags": {},
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
         "php": "^8.2"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

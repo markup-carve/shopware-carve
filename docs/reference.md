@@ -230,8 +230,7 @@ bin/console carve:render path/to/content.crv --md
 bin/console carve:render path/to/content.crv --term
 ```
 
-`--plain`, `--md` and `--term` exit with an error ("writer not available yet") until carve-php 0.2
-registers its `text`, `markdown` and `ansi` writers ([carve-php#5235](https://github.com/markup-carve/carve-php/issues/5235)).
+`--plain`, `--md` and `--term` use carve-php 0.2's text, Markdown and ANSI writers.
 
 ### 11 - Lint, format and migrate from the console
 
@@ -363,9 +362,8 @@ repository and no local clone.
 
 #### PHP dependency: carve-php
 
-Pulled in by the plugin's own `composer.json`. Until carve-php 0.2 is released, the plugin
-pins an engine commit through a VCS repository
-(`markup-carve/carve-php: dev-main#<sha>`):
+Pulled in by the plugin's own `composer.json` as the published
+`markup-carve/carve-php` 0.2 series:
 
 ```bash
 composer require markup-carve/shopware-carve
