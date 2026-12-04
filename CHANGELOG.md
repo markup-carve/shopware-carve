@@ -6,7 +6,6 @@ This project follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ## [0.2.0] - 2026-11-27
-
 The plugin renders with Carve 0.2 through carve-php 0.2.
 
 ### Breaking
@@ -22,8 +21,6 @@ The plugin renders with Carve 0.2 through carve-php 0.2.
 - `|carve_text`, `|carve_md` and `carve:render --plain/--md/--term` write through carve-php 0.2's plain, Markdown and terminal writers (#114).
 - Markdown, GitHub Flavored Markdown and Djot import through the engine: the editor's Markdown conversion, `carve:convert` on a `.md` file, `--from=markdown` and `--from=gfm` read GitHub Flavored Markdown, so tables, task lists and strikethrough convert (#116, #117).
 - `composer.json` requires `league/commonmark` and `php-collective/djot`, which the Markdown and Djot import need (#121).
-
-**Full Changelog**: https://github.com/markup-carve/shopware-carve/compare/0.1.10...0.2.0
 
 ## [0.1.10] - 2026-11-12
 

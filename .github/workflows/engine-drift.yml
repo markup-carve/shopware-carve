@@ -135,111 +135,26 @@ jobs:
             echo "::warning::the PUBLISHED engine ${latest} is ${behind} commit(s) behind carve-php main - every repo installing from Packagist is that far behind the language, however current its range is"
           fi
 
-      - name: Check out the corpus from carve main
+      - name: Check out the 0.2 conformance examples from carve main
         uses: actions/checkout@v7
         with:
           repository: markup-carve/carve
           path: carve-main
 
-      - name: Drive the corpus through the installed engine
+      # The artifact, not the version string: render every 0.2 conformance
+      # example through the installed engine and count the ones that differ.
+      - name: Drive the conformance examples through the installed engine
         run: |
           set -euo pipefail
-          php -d error_reporting=E_ALL <<'PHP'
-          <?php
-          require __DIR__ . '/vendor/autoload.php';
-          require_once __DIR__ . '/scripts/DeclaredCorpusPairs.php';
-
-          // The ARTIFACT, not the version string. A pin comparison is what let
-          // a vendored engine reach 140 of 690 documents wrong elsewhere in
-          // this org while every recorded revision looked plausible; only
-          // rendering the documents says what the engine does.
-          $dir = __DIR__ . '/carve-main/tests/corpus';
-          $converter = \MarkupCarve\Carve\CarveConverter::create();
-
-          $documents = 0;
-          $wrong = 0;
-          $threw = 0;
-          $firstThrows = [];
-          foreach (glob($dir . '/*.crv') as $path) {
-              $expected = substr($path, 0, -4) . '.html';
-              if (!file_exists($expected)) {
-                  continue;
-              }
-              $documents++;
-              try {
-                  $got = $converter->convert(file_get_contents($path));
-              } catch (\Throwable $e) {
-                  $threw++;
-                  $wrong++;
-                  if (count($firstThrows) < 5) {
-                      $firstThrows[] = basename($path) . ': ' . get_class($e) . ': ' . $e->getMessage();
-                  }
-                  continue;
-              }
-              if (rtrim($got, "\n") !== rtrim(file_get_contents($expected), "\n")) {
-                  $wrong++;
-              }
-          }
-
-          // Without this an empty or wrong directory reports zero divergences
-          // and passes - the exact shape of check this workflow exists to stop
-          // shipping.
-          //
-          // EQUALITY, not a floor. This was `$documents < 400` against a corpus
-          // of 1131, so it passed with two thirds of the corpus absent, which is
-          // precisely the condition it exists to reject. Measured on a sibling
-          // repo carrying the identical floor, a corpus cut to 420 documents
-          // reported every remaining document byte-identical and read as a clean
-          // run, with all 45 then-diverging documents simply missing.
-          //
-          // THE REFERENCE HAS TO BE SOMETHING THIS SCRIPT DOES NOT ITSELF READ AS
-          // THE POPULATION. Deriving "how many documents should there be" from
-          // $dir would move both sides of the comparison together and guard
-          // nothing. So the reference is the corpus's SOURCE: tests/corpus is
-          // generated from the `::: compare` blocks in
-          // resources/examples/{core,extensions,edge-cases}.md, one pair per `carve`
-          // fence in a block, and the generator refuses to write a corpus where the
-          // two disagree. Both are in the checkout above, so this needs no second
-          // clone.
-          //
-          // Counting the source also leaves no literal here to go stale. A
-          // hardcoded 1131 is this same defect with a bigger number; adding an
-          // example upstream now moves the expectation on the next run.
-          $examplesDir = dirname($dir, 2) . '/resources/examples';
-          $declared = 0;
-          foreach (['core.md', 'extensions.md', 'edge-cases.md'] as $page) {
-              $path = $examplesDir . '/' . $page;
-              if (!is_file($path)) {
-                  // Not a soft skip. Without this page there is no independent
-                  // statement of how big the corpus should be, and a corpus check
-                  // with nothing to compare against is the failure shape this
-                  // guard exists to remove.
-                  fwrite(STDERR, "::error::no corpus source page at {$path}; tests/corpus is generated from these pages, so if the spec moved them this guard has to move with them\n");
-                  exit(1);
-              }
-              // The counter itself lives in scripts/DeclaredCorpusPairs.php, which is
-              // unit-tested. It used to be a copy of the logic inline here, where no
-              // test could reach it - which is how counting one pair per block instead
-              // of one per `carve` fence survived across the org (carve#2824).
-              $declared += \MarkupCarve\Shopware\Tooling\DeclaredCorpusPairs::countInSource(file_get_contents($path));
-          }
-          if ($declared === 0) {
-              fwrite(STDERR, "::error::the corpus source pages under {$examplesDir} declare no ::: compare blocks at all; this is a wiring problem, not a corpus of size zero\n");
-              exit(1);
-          }
-          if ($documents !== $declared) {
-              fwrite(STDERR, "::error::{$documents} corpus pairs found in {$dir}, but the spec's example pages declare {$declared}. Every carve example in a ::: compare block in resources/examples/{core,extensions,edge-cases}.md becomes one corpus pair, so a difference means the corpus checked out here is not the one those pages describe - a truncated or stale checkout, or a corpus that needs regenerating. It does not mean this run was clean.\n");
-              exit(1);
-          }
-
-          foreach ($firstThrows as $line) {
-              echo "threw: {$line}\n";
-          }
-          echo "documents={$documents}\n";
-          echo "wrong={$wrong}\n";
-          echo "threw={$threw}\n";
-
-          if ($wrong > 0) {
-              fwrite(STDERR, "::warning::the engine this repo installs renders {$wrong} of {$documents} corpus documents differently from carve main ({$threw} of them by throwing). That is the published engine trailing the language - carve#608's PHP twin - and only a carve-php release can close it.\n");
-          }
-          PHP
+          php scripts/conformance-through-engine.php carve-main/spec/0.2/conformance/examples.json --list --spec-dir=carve-main/spec/0.2 \
+            | tee "${RUNNER_TEMP}/conformance-run.txt"
+          documents="$(sed -n 's/^documents=//p' "${RUNNER_TEMP}/conformance-run.txt")"
+          wrong="$(sed -n 's/^wrong=//p' "${RUNNER_TEMP}/conformance-run.txt")"
+          threw="$(sed -n 's/^threw=//p' "${RUNNER_TEMP}/conformance-run.txt")"
+          if [ -z "${documents}" ] || [ -z "${wrong}" ]; then
+            echo "::error::the run logged no documents=/wrong= counters, so nothing was measured"
+            exit 1
+          fi
+          if [ "${wrong}" -gt 0 ]; then
+            echo "::warning::the engine this repo installs renders ${wrong} of ${documents} conformance examples differently from carve main (${threw} of them by throwing); only a carve-php release can close that"
+          fi

@@ -60,7 +60,8 @@ class CarvePreviewLinterTest extends TestCase
 
     public function testDeprecatedSpellingsAreReported(): void
     {
-        $source = "|= Size |=> Load |\n| 6 mm | 320 kg |\n\n---\n\nNext.\n";
+        // carve#6499 (C2-W-156): these migration notices run only for a document that declares Carve 0.1.
+        $source = "---\ncarve: 0.1\n---\n|= Size |=> Load |\n| 6 mm | 320 kg |\n\n---\n\nNext.\n";
         $warnings = (new CarvePreviewLinter())->lint($source, new CarveSetup(), (new CarveSetup())->render($source));
         $rules = array_column($warnings, 'rule');
         self::assertContains('deprecated-cell-alignment', $rules);
