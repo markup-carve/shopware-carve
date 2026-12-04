@@ -2,6 +2,9 @@
 
 This page documents the plugin surfaces and configuration. Start with the [package README](../README.md) for installation and basic use.
 
+The package uses the `MarkupCarve\Shopware\` namespace. It is pre-1.0, so pin
+versions and review the carve-php changelog before upgrading.
+
 ## Enabled extensions
 
 The plugin renders with carve-php 0.2. Admonitions, footnotes (including inline `^[...]` notes) and
@@ -639,3 +642,7 @@ Both verify the installed Shopware line and run tests and static analysis.
 Security-advisory installation failures remain visible in the relevant leg.
 
 See [Authoring](authoring.md) for newer commerce syntax and configuration.
+
+## Development
+
+Run `composer check` and the checks in the [storefront JavaScript workflow](../.github/workflows/storefront-js.yml) before submitting changes.
