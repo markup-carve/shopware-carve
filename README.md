@@ -43,7 +43,3 @@ Use `carve_ctx` when content contains `:product[SKU]` references. See the [Twig 
 - [Transactional mail](docs/mail.md)
 - [Custom elements](docs/custom-elements.md)
 - [Gallery](GALLERY.md)
-
-## License
-
-[MIT](LICENSE)
