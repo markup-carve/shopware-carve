@@ -3,7 +3,6 @@
 [![Packagist Version](https://img.shields.io/packagist/v/markup-carve/shopware-carve.svg)](https://packagist.org/packages/markup-carve/shopware-carve)
 [![CI](https://github.com/markup-carve/shopware-carve/actions/workflows/ci.yml/badge.svg)](https://github.com/markup-carve/shopware-carve/actions/workflows/ci.yml)
 [![PHP Version](https://img.shields.io/packagist/php-v/markup-carve/shopware-carve.svg)](https://packagist.org/packages/markup-carve/shopware-carve)
-[![License](https://img.shields.io/packagist/l/markup-carve/shopware-carve.svg)](LICENSE)
 
 shopware-carve renders [Carve](https://markup-carve.github.io/carve/) markup in Shopware 6 for store owners and theme developers. It provides Twig filters, CMS and commerce fields, administration preview, mail and review rendering, and CLI tools.
 
