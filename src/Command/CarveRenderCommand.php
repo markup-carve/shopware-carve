@@ -6,7 +6,12 @@ namespace MarkupCarve\Shopware\Command;
 
 use MarkupCarve\Carve\Carve;
 use MarkupCarve\Carve\Include\FileResolver;
+use MarkupCarve\Carve\Include\IncludeFailure;
+use MarkupCarve\Carve\Include\IncludeRequest;
 use MarkupCarve\Carve\Include\IncludeResolver;
+use MarkupCarve\Carve\Include\IncludeResponse;
+use MarkupCarve\Carve\Option\Includes;
+use MarkupCarve\Carve\Options;
 use MarkupCarve\Shopware\Service\CarveRenderer;
 use MarkupCarve\Shopware\Service\CarveWriterUnavailable;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -72,14 +77,14 @@ class CarveRenderCommand extends Command
             return Command::SUCCESS;
         }
 
-        $result = Carve::renderWithDiagnostics($src, ['includes' => $includes]);
+        $result = Carve::renderWithDiagnostics($src, new Options(includes: new Includes($includes['resolver'], $includes['file'] ?? null)));
         $output->write($result->html);
 
         // A refused directive renders as the literal text it is, which reads
         // like prose somebody typed, so silence would hide a real error.
         foreach ($result->diagnostics as $diagnostic) {
-            if (str_starts_with($diagnostic->code, 'include-')) {
-                $errors->writeln($diagnostic->code . ': ' . $diagnostic->message);
+            if (str_starts_with($diagnostic->code->value, 'include-')) {
+                $errors->writeln($diagnostic->code->value . ': ' . $diagnostic->message);
             }
         }
 
@@ -116,14 +121,9 @@ class CarveRenderCommand extends Command
             // A relative directive resolves against the source's directory, which lies outside the root.
             return [
                 'resolver' => new class implements IncludeResolver {
-                    /**
-                     * @param array<string, mixed> $request
-                     *
-                     * @return array{error: string}
-                     */
-                    public function resolve(array $request): array
+                    public function resolve(IncludeRequest $request): IncludeResponse
                     {
-                        return ['error' => 'outside_root'];
+                        return new IncludeResponse(failure: IncludeFailure::OutsideRoot);
                     }
                 },
             ];

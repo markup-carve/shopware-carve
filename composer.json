@@ -1,7 +1,7 @@
 {
     "name": "markup-carve/shopware-carve",
     "description": "Render Carve markup to safe HTML in Shopware: Twig filters, CMS element, product/category fields, live preview, mail, inline product references.",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "type": "shopware-platform-plugin",
     "license": "MIT",
     "authors": [
@@ -12,7 +12,7 @@
     "require": {
         "php": "^8.2",
         "shopware/core": "~6.6.0 || ~6.7.0",
-        "markup-carve/carve-php": "^0.2",
+        "markup-carve/carve-php": "^0.2.1",
         "league/commonmark": "^2.10.10",
         "php-collective/djot": "^0.1.36"
     },
@@ -82,5 +82,11 @@
     "support": {
         "issues": "https://github.com/markup-carve/shopware-carve/issues",
         "source": "https://github.com/markup-carve/shopware-carve"
-    }
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/markup-carve/carve-php"
+        }
+    ]
 }

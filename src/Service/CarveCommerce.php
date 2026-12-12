@@ -4,9 +4,20 @@ declare(strict_types=1);
 
 namespace MarkupCarve\Shopware\Service;
 
+use MarkupCarve\Carve\Ast\Node as TypedNode;
+use MarkupCarve\Carve\Ast\Node\BlockExtension;
+use MarkupCarve\Carve\Ast\Node\Div;
+use MarkupCarve\Carve\Ast\Node\Document;
+use MarkupCarve\Carve\Ast\Node\InlineExtension;
+use MarkupCarve\Carve\Ast\Node\Paragraph;
+use MarkupCarve\Carve\Ast\NodeWalker;
+use MarkupCarve\Carve\Ast\Value\DocumentExtensionsItem;
+use MarkupCarve\Carve\Ast\Value\JsonValue;
 use MarkupCarve\Carve\Extension\DocumentTransform;
 use MarkupCarve\Carve\Extension\ExtensionDefinition;
-use MarkupCarve\Carve\Node;
+use MarkupCarve\Carve\Extension\Output\OutputNode;
+use MarkupCarve\Carve\Extension\Output\Raw;
+use MarkupCarve\Carve\Extension\View\ViewRewrite;
 use MarkupCarve\Shopware\Event\CarveAppBlockEvent;
 use Shopware\Core\Checkout\Cart\Price\Struct\CartPrice;
 use Shopware\Core\Content\Product\Aggregate\ProductVisibility\ProductVisibilityDefinition;
@@ -85,26 +96,9 @@ class CarveCommerce implements ResetInterface
         $this->reviews = new WeakMap();
     }
 
-    public function prepare(Node $document, SalesChannelContext $context): void
+    public function prepare(Document $document, SalesChannelContext $context): void
     {
-        $skus = [];
-        $reviewSkus = [];
-        CarveTree::walk($document, function (Node $found) use (&$skus, &$reviewSkus): void {
-            $node = CarveTree::core($found);
-            $name = (string)($node->f['name'] ?? '');
-            if ($node->type === 'inline_extension' && in_array($name, self::PRODUCT_TYPES, true)) {
-                $skus[] = $this->argument($node);
-                if (in_array($name, ['rating', 'reviews-summary'], true)) {
-                    $reviewSkus[] = $this->argument($node);
-                }
-            }
-            if ($node->type === 'div' && (CarveTree::hasClass($node, 'specs') || CarveTree::hasClass($node, 'product-card'))) {
-                $skus[] = CarveTree::attribute($node, 'sku') ?? '';
-            }
-            if ($node->type === 'div' && CarveTree::hasClass($node, 'product-grid')) {
-                array_push($skus, ...$this->gridSkus($node));
-            }
-        });
+        [$skus, $reviewSkus] = $this->collectSkus($document);
         $cached = $this->products[$context] ?? [];
         $missing = array_values(array_filter(array_unique($skus), static fn (string $sku): bool => $sku !== '' && !array_key_exists($sku, $cached)));
         // Bound one document's catalog work independently of the parser's byte limit.
@@ -158,6 +152,66 @@ class CarveCommerce implements ResetInterface
         }
     }
 
+    /**
+     * @return array{list<string>, list<string>}
+     */
+    private function collectSkus(Document $document): array
+    {
+        $skus = [];
+        $reviewSkus = [];
+        foreach ((new NodeWalker($document))->walk() as $node) {
+            if ($node instanceof InlineExtension) {
+                $name = $node->source->name ?? $node->name;
+                if (!in_array($name, self::PRODUCT_TYPES, true)) {
+                    continue;
+                }
+                $sku = trim(self::inlineText($node));
+                $skus[] = $sku;
+                if (in_array($name, ['rating', 'reviews-summary'], true)) {
+                    $reviewSkus[] = $sku;
+                }
+            } elseif ($node instanceof Div) {
+                $classes = $node->attrs->classes ?? [];
+                if (in_array('specs', $classes, true) || in_array('product-card', $classes, true)) {
+                    $skus[] = self::typedAttribute($node, 'sku') ?? '';
+                }
+                if (in_array('product-grid', $classes, true)) {
+                    array_push($skus, ...self::typedGridSkus($node));
+                }
+            }
+        }
+
+        return [$skus, $reviewSkus];
+    }
+
+    private static function typedAttribute(Div $node, string $key): ?string
+    {
+        foreach ($node->attrs->keyValues ?? [] as [$name, $value]) {
+            if ($name === $key) {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+
+    private static function inlineText(InlineExtension $node): string
+    {
+        $text = CarveTree::text($node);
+
+        return $text === '' ? ($node->source->body ?? '') : $text;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function typedGridSkus(Div $node): array
+    {
+        $text = CarveTree::text($node);
+
+        return array_slice(array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', $text) ?: []))), 0, 24);
+    }
+
     private function salesChannelProduct(ProductEntity $product): SalesChannelProductEntity
     {
         if (!$product instanceof SalesChannelProductEntity) {
@@ -209,20 +263,36 @@ class CarveCommerce implements ResetInterface
         $setup->addExtension(new ExtensionDefinition(
             self::CARD,
             '1',
-            renderer: function (Node $node) use ($context): string {
-                $product = ($this->products[$context] ?? [])[(string)($node->f['props']['sku'] ?? '')] ?? null;
+            renderer: function (TypedNode $node) use ($context): Raw {
+                $props = $node instanceof BlockExtension && $node->props !== null
+                    ? json_decode($node->props->json, true) : [];
+                $sku = is_array($props) && is_string($props['sku'] ?? null) ? $props['sku'] : '';
+                $product = ($this->products[$context] ?? [])[$sku] ?? null;
 
-                return $product === null ? '' : $this->card($product, $context);
+                return new Raw($product === null ? '' : $this->card($product, $context));
             },
+            trustedRaw: true,
         ));
-        $setup->addTransform(new DocumentTransform(self::CARD, function (Node $document) use ($context): Node {
-            if ($this->replaceCardParagraphs($document, $context)) {
-                CarveTree::declare($document, self::CARD, '1');
-            }
+        $setup->addTransform(new DocumentTransform(self::CARD, function (Document $document) use ($context): Document {
+            $changed = false;
+            $view = ViewRewrite::document($document, function (TypedNode $node) use ($context, &$changed): ?array {
+                $card = $node instanceof Paragraph ? $this->cardParagraph($node, $context) : null;
+                if ($card === null) {
+                    return null;
+                }
+                $changed = true;
 
-            return $document;
+                return [$card];
+            }, false);
+            if (!$changed) {
+                return $view;
+            }
+            $declared = $view->extensions ?? [];
+            $declared[] = new DocumentExtensionsItem(self::CARD, false, '1', []);
+
+            return $view->withExtensions($declared);
         }));
-        $setup->on('div', 'app-block', function (CarveHookCall $call) use ($context): ?string {
+        $setup->on('div', 'app-block', function (CarveHookCall $call) use ($context): OutputNode|string|null {
             $name = $call->attribute('name') ?? '';
             if (preg_match('/^[A-Za-z][A-Za-z0-9._-]{0,63}$/D', $name) !== 1) {
                 return null;
@@ -230,7 +300,7 @@ class CarveCommerce implements ResetInterface
             $block = new CarveAppBlockEvent($name, $call->childrenHtml(), $context);
             $this->cacheTags->dispatch($block);
 
-            return $block->getHtml();
+            return $block->getHtml() ?? $call->fallback();
         });
         foreach (['specs', 'product-card'] as $kind) {
             $setup->on('div', $kind, function (CarveHookCall $call) use ($context, $kind): string {
@@ -299,36 +369,26 @@ class CarveCommerce implements ResetInterface
     /**
      * A paragraph that holds nothing but `:product[SKU]{.card}` of an available product becomes the block card.
      */
-    private function replaceCardParagraphs(Node $node, SalesChannelContext $context): bool
+    private function cardParagraph(Paragraph $paragraph, SalesChannelContext $context): ?BlockExtension
     {
-        $replaced = false;
-        foreach ($node->children ?? [] as $index => $child) {
-            $children = $child->children ?? [];
-            $only = count($children) === 1 ? CarveTree::core($children[0]) : null;
-            if (
-                $child->type === 'paragraph' && !CarveTree::hasAttributes($child) && $only !== null
-                && $only->type === 'inline_extension' && ($only->f['name'] ?? null) === 'product' && CarveTree::hasClass($only, 'card')
-            ) {
-                $sku = $this->argument($only);
-                $product = ($this->products[$context] ?? [])[$sku] ?? null;
-                if ($product !== null && $product->getAvailable()) {
-                    $card = new Node('block_extension', []);
-                    $card->f = ['name' => self::CARD, 'version' => '1', 'slots' => [], 'props' => ['sku' => $sku], 'fallback' => [$child]];
-                    $node->children[$index] = $card;
-                    $replaced = true;
-                }
-
-                continue;
-            }
-            $replaced = $this->replaceCardParagraphs($child, $context) || $replaced;
-            foreach ($child->f['fallback'] ?? [] as $fallback) {
-                if ($fallback instanceof Node) {
-                    $replaced = $this->replaceCardParagraphs($fallback, $context) || $replaced;
-                }
-            }
+        if (CarveTree::hasAttributes($paragraph) || count($paragraph->children) !== 1) {
+            return null;
+        }
+        $child = $paragraph->children[0];
+        if (!$child instanceof TypedNode) {
+            return null;
+        }
+        $only = CarveTree::core($child);
+        if (!$only instanceof InlineExtension || $only->name !== 'product' || !CarveTree::hasClass($only, 'card')) {
+            return null;
+        }
+        $sku = trim(CarveTree::text($only));
+        $product = ($this->products[$context] ?? [])[$sku] ?? null;
+        if ($product === null || !$product->getAvailable()) {
+            return null;
         }
 
-        return $replaced;
+        return new BlockExtension([], self::CARD, [$paragraph], '1', props: new JsonValue(json_encode(['sku' => $sku], JSON_THROW_ON_ERROR)));
     }
 
     private function price(SalesChannelProductEntity $product, SalesChannelContext $context): string
@@ -482,17 +542,12 @@ class CarveCommerce implements ResetInterface
         return $this->escape($fallback);
     }
 
-    private function argument(Node $node): string
-    {
-        return trim(CarveTree::text($node));
-    }
-
     /**
      * @return list<string>
      */
-    private function gridSkus(Node $node): array
+    private function gridSkus(TypedNode $node): array
     {
-        return array_slice(array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', $this->argument($node)) ?: []))), 0, 24);
+        return array_slice(array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', CarveTree::text($node)) ?: []))), 0, 24);
     }
 
     private function escape(string $text): string

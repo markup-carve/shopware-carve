@@ -126,6 +126,36 @@ class CarveCommerceTest extends TestCase
         self::assertStringContainsString('carve-product-grid', $html);
     }
 
+    public function testTitledGridUsesOnlyBodyForSkuLookup(): void
+    {
+        $context = $this->context();
+        $repository = $this->createMock(SalesChannelRepository::class);
+        $repository->expects(self::once())->method('search')->willReturnCallback(
+            function (Criteria $criteria) use ($context): EntitySearchResult {
+                self::assertSame(1, $criteria->getLimit());
+
+                return new EntitySearchResult(
+                    'product',
+                    1,
+                    new SalesChannelProductCollection([$this->product('SKU')]),
+                    null,
+                    $criteria,
+                    $context->getContext(),
+                );
+            },
+        );
+        $twig = new Environment(new ArrayLoader([
+            '@Storefront/storefront/component/product/card/box-standard.html.twig' => 'CARD {{ product.productNumber }}',
+        ]));
+        $commerce = $this->commerce($repository, twig: $twig);
+        $converter = new CarveSetup();
+        $commerce->register($converter, $context);
+        $document = $converter->parse("::: product-grid \"Sale\"\nSKU\n:::");
+        $commerce->prepare($document, $context);
+
+        self::assertStringContainsString('CARD SKU', $converter->render($document));
+    }
+
     public function testCoreOnlyInstallFallsBackToProductLinksForCards(): void
     {
         $context = $this->context();

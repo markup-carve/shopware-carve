@@ -8,6 +8,7 @@ use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemException;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use MarkupCarve\Carve\Carve;
+use MarkupCarve\Carve\Options;
 use MarkupCarve\Carve\Writer\CarveWriteError;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -56,7 +57,7 @@ class CarveFormatCommand extends Command
                 continue;
             }
             try {
-                $formatted = Carve::format($source, ['alignTables' => (bool)$input->getOption('align-tables')]);
+                $formatted = Carve::format($source, new Options(alignTables: (bool)$input->getOption('align-tables')));
             } catch (CarveWriteError $exception) {
                 $failed = true;
                 $output->writeln(sprintf('<error>%s cannot be formatted without a loss: %s</error>', $path, $exception->getMessage()));

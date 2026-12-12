@@ -15,7 +15,7 @@ class FragmentNamespaceTest extends TestCase
     public function testFragmentsKeepTheirTabsAndFootnotesIndependent(): void
     {
         $converter = new CarveSetup();
-        $converter->addExtension(...Tabs::extensions(true));
+        $converter->addExtension(...Tabs::bundle()->definitions());
         $source = ":::: tabs\n::: tab \"One\"\nFirst\n:::\n::: tab \"Two\"\nSecond\n:::\n::::\n\nText[^n]\n\n[^n]: Note";
         $original = $converter->render($source);
         $first = FragmentNamespace::apply($original, 'cms-first');

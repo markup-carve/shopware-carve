@@ -29,7 +29,14 @@ final class CarveLintWarning
      */
     public static function fromDiagnostic(Diagnostic $diagnostic, string $source, ?string $file = null): self
     {
-        return self::at($source, $diagnostic->startOffset, $diagnostic->endOffset, $diagnostic->code, $diagnostic->message, $file ?? $diagnostic->file);
+        return self::at(
+            $source,
+            $diagnostic->range === null ? 0 : $diagnostic->range->startOffset,
+            $diagnostic->range === null ? 0 : $diagnostic->range->endOffset,
+            $diagnostic->code->value,
+            $diagnostic->message,
+            $file ?? $diagnostic->file,
+        );
     }
 
     public static function at(string $source, int $start, int $end, string $rule, string $message, ?string $file = null): self

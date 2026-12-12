@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MarkupCarve\Shopware\Command;
 
+use MarkupCarve\Carve\Diagnostics\Severity;
 use MarkupCarve\Shopware\Service\CarveImport;
 use MarkupCarve\Shopware\Service\CarveStoredSources;
 use RuntimeException;
@@ -106,10 +107,11 @@ class CarveConvertCommand extends Command
     {
         $lossy = false;
         foreach ($diagnostics as $diagnostic) {
-            $lossy = $lossy || $diagnostic->severity === 'warning' || $diagnostic->severity === 'error';
+            $severity = $diagnostic->severity;
+            $lossy = $lossy || $severity === Severity::Warning || $severity === Severity::Error;
             $output->writeln(
-                sprintf('%s: %s %s: %s', $label, $diagnostic->severity, $diagnostic->code, $diagnostic->message),
-                $diagnostic->severity === 'info' ? OutputInterface::VERBOSITY_VERBOSE : OutputInterface::VERBOSITY_NORMAL,
+                sprintf('%s: %s %s: %s', $label, $severity->value, $diagnostic->code->value, $diagnostic->message),
+                $severity === Severity::Info ? OutputInterface::VERBOSITY_VERBOSE : OutputInterface::VERBOSITY_NORMAL,
             );
         }
 

@@ -6,6 +6,9 @@ namespace MarkupCarve\Shopware\Service;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use MarkupCarve\Carve\Extension\Output\Attribute;
+use MarkupCarve\Carve\Extension\Output\Element;
+use MarkupCarve\Carve\Extension\Output\Text;
 
 class CarvePresentation
 {
@@ -41,11 +44,13 @@ class CarvePresentation
             return '<span class="carve-badge carve-badge--' . $variant . '">' . self::escape(trim($label)) . '</span>';
         });
         foreach (['faq' => 'Question', 'accordion' => 'Details'] as $kind => $default) {
-            $setup->on('div', $kind, static function (CarveHookCall $call) use ($kind, $default): string {
+            $setup->on('div', $kind, static function (CarveHookCall $call) use ($kind, $default): Element {
                 $summary = $call->title();
 
-                return '<details class="carve-' . $kind . '"><summary>' . self::escape($summary !== '' ? $summary : $default)
-                    . '</summary>' . $call->childrenHtml() . '</details>';
+                return new Element('details', [new Attribute('class', 'carve-' . $kind)], [
+                    new Element('summary', [], [$summary !== '' ? $call->titleOutput() : new Text($default)]),
+                    $call->childrenOutput(),
+                ]);
             });
         }
     }

@@ -36,6 +36,7 @@ jobs:
           - line: '6.6'
             template: '6.6.*'
             php: '8.2'
+            ignore-advisories: '["PKSA-2q83-1815-s24b","PKSA-wb9y-hg45-chz4","PKSA-ys59-hzk7-wxt5","PKSA-tdkc-7xrw-d14c","PKSA-98jj-zbnk-dgwp"]'
           - line: '6.7'
             template: '6.7.*'
             php: '8.3'
@@ -95,7 +96,7 @@ jobs:
             --no-interaction --no-progress --no-scripts
 
       - name: Warn when the ignored advisory is no longer needed
-        if: matrix.ignore-advisories
+        if: matrix.line == '6.7'
         working-directory: shop
         run: |
           set -euo pipefail

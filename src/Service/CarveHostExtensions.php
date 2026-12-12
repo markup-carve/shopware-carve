@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace MarkupCarve\Shopware\Service;
 
-use MarkupCarve\Carve\Attrs;
+use MarkupCarve\Carve\Ast\Node\CodeBlock;
+use MarkupCarve\Carve\Ast\Node\ListItem;
+use MarkupCarve\Carve\Ast\Node\ListNode;
+use MarkupCarve\Carve\Ast\Node\Paragraph;
 use MarkupCarve\Carve\Extension\DocumentTransform;
+use MarkupCarve\Carve\Extension\Output\Attribute;
+use MarkupCarve\Carve\Extension\Output\Element;
+use MarkupCarve\Carve\Extension\Output\OutputNode;
+use MarkupCarve\Carve\Extension\Output\Text;
 use MarkupCarve\Carve\Extension\Tabs;
-use MarkupCarve\Carve\Node;
 
 /**
  * The 0.1 bundled extensions this plugin enabled, rebuilt on carve-php 0.2 means until the engine's
@@ -42,12 +48,16 @@ class CarveHostExtensions
 
     public function register(CarveSetup $setup): void
     {
-        $setup->addExtension(...Tabs::extensions(true));
-        $setup->on('div', 'spoiler', fn (CarveHookCall $call): string => $this->disclosure('spoiler', $call, 'Spoiler'));
-        $setup->on('div', 'details', fn (CarveHookCall $call): string => $this->disclosure('details', $call, 'Details'));
-        $setup->on('inline', 'spoiler', static fn (CarveHookCall $call): string => '<span class="spoiler">' . $call->childrenHtml() . '</span>');
+        $setup->addExtension(...Tabs::bundle()->definitions());
+        $setup->on('div', 'spoiler', fn (CarveHookCall $call): Element => $this->disclosure('spoiler', $call, 'Spoiler'));
+        $setup->on('div', 'details', fn (CarveHookCall $call): Element => $this->disclosure('details', $call, 'Details'));
+        $setup->on('inline', 'spoiler', static fn (CarveHookCall $call): Element => new Element(
+            'span',
+            [new Attribute('class', 'spoiler')],
+            [$call->childrenOutput()],
+        ));
         $setup->on('div', 'code-group', fn (CarveHookCall $call): ?string => $this->codeGroup($call));
-        $setup->on('div', 'list-table', fn (CarveHookCall $call): ?string => $this->listTable($call));
+        $setup->on('div', 'list-table', fn (CarveHookCall $call): ?Element => $this->listTable($call));
     }
 
     /**
@@ -76,28 +86,7 @@ class CarveHostExtensions
      */
     public function externalLinks(CarveSetup $setup, string $rel, string $target): void
     {
-        $setup->addTransform(new DocumentTransform('shopware.external-links', static function (Node $document) use ($rel, $target): Node {
-            CarveTree::walk($document, static function (Node $node) use ($rel, $target): void {
-                $href = $node->f['href'] ?? null;
-                if ($node->type !== 'link' || !is_string($href) || preg_match('#^https?://[^/?\#\s]#i', $href) !== 1) {
-                    return;
-                }
-                $attrs = $node->f['attrs'] ?? null;
-                if (!$attrs instanceof Attrs) {
-                    $attrs = new Attrs();
-                    $node->f['attrs'] = $attrs;
-                }
-                $keys = array_column($attrs->pairs, 0);
-                if ($target !== '' && !in_array('target', $keys, true)) {
-                    $attrs->pairs[] = ['target', $target];
-                }
-                if ($rel !== '' && !in_array('rel', $keys, true)) {
-                    $attrs->pairs[] = ['rel', $rel];
-                }
-            });
-
-            return $document;
-        }));
+        $setup->addTransform(new DocumentTransform('shopware.external-links', new ExternalLinksTransform($rel, $target)));
     }
 
     /**
@@ -156,22 +145,24 @@ class CarveHostExtensions
         return implode('', $parts);
     }
 
-    private function disclosure(string $class, CarveHookCall $call, string $default): string
+    private function disclosure(string $class, CarveHookCall $call, string $default): Element
     {
-        $title = $call->titleHtml();
+        $title = $call->title();
 
-        return '<details class="' . $class . '"><summary>' . ($title !== '' ? $title : $default)
-            . '</summary>' . $call->childrenHtml() . '</details>';
+        return new Element('details', [new Attribute('class', $class)], [
+            new Element('summary', [], [$title !== '' ? $call->titleOutput() : new Text($default)]),
+            $call->childrenOutput(),
+        ]);
     }
 
     private function codeGroup(CarveHookCall $call): ?string
     {
         $items = [];
         foreach ($call->node->children ?? [] as $child) {
-            if ($child->type !== 'code_block') {
+            if (!$child instanceof CodeBlock) {
                 return null;
             }
-            $label = (string)($child->f['groupLabel'] ?? $child->f['syntax'] ?? 'Code');
+            $label = $child->groupLabel ?? $child->syntax ?? 'Code';
             $items[] = [$label, $child];
         }
         if ($items === []) {
@@ -193,53 +184,77 @@ class CarveHostExtensions
         return "<div class=\"code-group\">\n" . $controls . $panels . '</div>';
     }
 
-    private function listTable(CarveHookCall $call): ?string
+    private function listTable(CarveHookCall $call): ?Element
     {
         $list = $call->node->children[0] ?? null;
-        if (!$list instanceof Node || $list->type !== 'list' || count($call->node->children ?? []) !== 1) {
+        if (!$list instanceof ListNode || count($call->node->children ?? []) !== 1) {
             return null;
         }
         $rows = [];
-        foreach ($list->children ?? [] as $item) {
-            $cells = $item->children[0] ?? null;
-            if ($cells === null || $cells->type !== 'list' || count($item->children ?? []) !== 1) {
+        foreach ($list->children as $item) {
+            if (!$item instanceof ListItem) {
                 return null;
             }
-            $rows[] = $cells->children ?? [];
+            $cellList = $item->children[0] ?? null;
+            if (!$cellList instanceof ListNode || count($item->children) !== 1) {
+                return null;
+            }
+            $rows[] = $cellList->children;
         }
         $headerRows = min(count($rows), max(0, (int)($call->attribute('header-rows') ?? 0)));
-        $html = '<table>';
+        $head = [];
+        $body = [];
         foreach ($rows as $index => $cells) {
-            if ($index === 0 && $headerRows > 0) {
-                $html .= '<thead>';
+            $row = $this->tableRow($call, $cells, $index < $headerRows);
+            if ($row === null) {
+                return null;
             }
-            if ($index === $headerRows) {
-                $html .= '<tbody>';
-            }
-            $html .= '<tr>';
-            foreach ($cells as $cell) {
-                $tag = $index < $headerRows ? 'th scope="col"' : 'td';
-                $html .= '<' . $tag . '>' . $this->cellHtml($call, $cell) . '</' . explode(' ', $tag)[0] . '>';
-            }
-            $html .= '</tr>';
-            if ($index === $headerRows - 1) {
-                $html .= '</thead>';
+            if ($index < $headerRows) {
+                $head[] = $row;
+            } else {
+                $body[] = $row;
             }
         }
-        if (count($rows) > $headerRows) {
-            $html .= '</tbody>';
+        $sections = [];
+        if ($head !== []) {
+            $sections[] = new Element('thead', [], $head);
+        }
+        if ($body !== []) {
+            $sections[] = new Element('tbody', [], $body);
         }
 
-        return $html . '</table>';
+        return new Element('table', [], $sections);
     }
 
-    private function cellHtml(CarveHookCall $call, Node $cell): string
+    /**
+     * @param \MarkupCarve\Shopware\Service\CarveHookCall $call
+     * @param list<\MarkupCarve\Carve\Ast\Node> $cells
+     * @param bool $header
+     */
+    private function tableRow(CarveHookCall $call, array $cells, bool $header): ?Element
     {
-        $children = $cell->children ?? [];
-        if (count($children) === 1 && $children[0]->type === 'paragraph') {
-            return $call->inlinesHtml($children[0]->children ?? []);
+        $out = [];
+        foreach ($cells as $cell) {
+            if (!$cell instanceof ListItem) {
+                return null;
+            }
+            $out[] = new Element(
+                $header ? 'th' : 'td',
+                $header ? [new Attribute('scope', 'col')] : [],
+                [$this->cellOutput($call, $cell)],
+            );
         }
 
-        return $call->blocksHtml($children);
+        return new Element('tr', [], $out);
+    }
+
+    private function cellOutput(CarveHookCall $call, ListItem $cell): OutputNode
+    {
+        $children = $cell->children;
+        if (count($children) === 1 && $children[0] instanceof Paragraph) {
+            return $call->inlinesOutput($children[0]->children);
+        }
+
+        return $call->blocksOutput($children);
     }
 }

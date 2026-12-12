@@ -111,7 +111,7 @@ class CarveIncludeWriteGuard implements EventSubscriberInterface
             return false;
         }
 
-        return Carve::includeDependencies(Carve::parse($source, $setup?->parseOptions() ?? [])) !== [];
+        return Carve::includeDependencies($source) !== [];
     }
 
     /**

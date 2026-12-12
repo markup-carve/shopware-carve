@@ -43,6 +43,9 @@ jobs:
       - name: Install Shopware ${{ matrix.shopware }}
         run: |
           set -euo pipefail
+          # Shopware 6.6 requires TCPDF versions currently covered by these
+          # advisories. This CI-only exception keeps the supported line tested.
+          composer config --global policy.advisories.ignore-id --json '["PKSA-2q83-1815-s24b","PKSA-wb9y-hg45-chz4","PKSA-ys59-hzk7-wxt5","PKSA-tdkc-7xrw-d14c","PKSA-98jj-zbnk-dgwp"]'
           if ! composer update --no-interaction --no-progress --prefer-dist \
                  --with "shopware/core:${{ matrix.shopware }}"; then
             echo "::error::shopware/core ${{ matrix.shopware }} could not be installed, so the support composer.json declares for that line is unverified. Composer's reasoning is above; when it names a security advisory the fix is upstream and this leg stays red until it lands."
@@ -104,6 +107,7 @@ jobs:
       - name: Install Shopware ${{ matrix.shopware }}
         run: |
           set -euo pipefail
+          composer config --global policy.advisories.ignore-id --json '["PKSA-2q83-1815-s24b","PKSA-wb9y-hg45-chz4","PKSA-ys59-hzk7-wxt5","PKSA-tdkc-7xrw-d14c","PKSA-98jj-zbnk-dgwp"]'
           if ! composer update --no-interaction --no-progress --prefer-dist \
                  --with "shopware/core:${{ matrix.shopware }}"; then
             echo "::error::shopware/core ${{ matrix.shopware }} could not be installed, so nothing here analyses this plugin against that line."

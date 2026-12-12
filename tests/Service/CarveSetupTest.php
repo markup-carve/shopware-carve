@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace MarkupCarve\Shopware\Tests\Service;
 
+use MarkupCarve\Carve\Ast\Node\InlineExtension;
 use MarkupCarve\Carve\Carve;
 use MarkupCarve\Shopware\Service\CarveHookCall;
 use MarkupCarve\Shopware\Service\CarveHostExtensions;
 use MarkupCarve\Shopware\Service\CarveLintWarning;
+use MarkupCarve\Shopware\Service\CarvePresentation;
 use MarkupCarve\Shopware\Service\CarveRenderer;
 use MarkupCarve\Shopware\Service\CarveSetup;
 use MarkupCarve\Shopware\Service\CarveTree;
@@ -26,6 +28,47 @@ class CarveSetupTest extends TestCase
         $html = $setup->render(":badge[New *x*]{variant=ok} :other[y]{.k}\n");
 
         self::assertSame('<p><b>New x|ok</b> <span class="ext-other k">y</span></p>', $html);
+    }
+
+    public function testRenderOverridesReachTypedOptions(): void
+    {
+        $setup = new CarveSetup();
+
+        self::assertSame(
+            '<p><a href="">Guide</a></p>',
+            $setup->render('[Guide](https://example.com)', ['urlPolicy' => ['deny' => ['https']]]),
+        );
+        self::assertStringContainsString(
+            'data-source-line="1"',
+            $setup->render('# Title', ['sourceLines' => true]),
+        );
+        self::assertStringContainsString(
+            'id="prefix-Title"',
+            $setup->render('# Title', ['idPrefix' => 'prefix-']),
+        );
+    }
+
+    public function testNestedHtmlHookReceivesPerCallUrlPolicy(): void
+    {
+        $setup = new CarveSetup();
+        $setup->on('div', 'box', static fn (CarveHookCall $call): string => '<section>' . $call->childrenHtml() . '</section>');
+
+        self::assertStringContainsString(
+            '<a href="">Guide</a>',
+            $setup->render("::: box\n[Guide](https://example.com)\n:::", ['urlPolicy' => ['deny' => ['https']]]),
+        );
+    }
+
+    public function testHookArgumentsKeepNestedTextSymbolsAndMathOnce(): void
+    {
+        $setup = new CarveSetup();
+        $setup->on('inline', 'badge', static fn (CarveHookCall $call): string => '<b>' . htmlspecialchars($call->argument()) . '</b>');
+        $setup->on('inline', 'other', static fn (CarveHookCall $call): string => '<i>' . $call->argument() . '</i>');
+
+        self::assertSame(
+            '<p><b>outer inner</b> <b>a :heart: b</b> <b>x+y</b></p>',
+            $setup->render(':badge[outer :other[inner]] :badge[a :heart: b] :badge[$`x+y`]'),
+        );
     }
 
     public function testDivAndFenceHooksReadTitleChildrenAndBody(): void
@@ -47,7 +90,7 @@ class CarveSetupTest extends TestCase
         $found = [];
         CarveTree::walk($setup->parse("::: note\n:product[A-1]{.card} and :product[#B2]\n:::\n"), static function ($node) use (&$found): void {
             $core = CarveTree::core($node);
-            if ($core->type === 'inline_extension' && ($core->f['name'] ?? null) === 'product') {
+            if ($core instanceof InlineExtension && $core->name === 'product') {
                 $found[] = CarveTree::text($core) . (CarveTree::hasClass($core, 'card') ? '+card' : '');
             }
         });
@@ -88,6 +131,29 @@ class CarveSetupTest extends TestCase
         );
     }
 
+    public function testDisclosureChildrenKeepTheDocumentHeadingIdScope(): void
+    {
+        $setup = new CarveSetup();
+        (new CarveHostExtensions())->register($setup);
+
+        $html = $setup->render("# Hello\n\n::: details\n# Hello\n:::\n");
+
+        self::assertStringContainsString('<section id="Hello">', $html);
+        self::assertStringContainsString('<h1 id="Hello-2">Hello</h1>', $html);
+        self::assertSame(1, substr_count($html, 'id="Hello"'));
+    }
+
+    public function testNestedPresentationHookRunsInsideDisclosure(): void
+    {
+        $setup = new CarveSetup();
+        (new CarvePresentation())->register($setup);
+
+        self::assertSame(
+            '<details class="carve-faq"><summary>Question</summary><p><span class="carve-badge carve-badge--danger">Sale</span></p></details>',
+            $setup->render("::: faq\n:badge[Sale|danger]\n:::\n"),
+        );
+    }
+
     public function testAListTableWithMoreHeaderRowsThanRowsStaysWellFormed(): void
     {
         $setup = new CarveSetup();
@@ -96,6 +162,18 @@ class CarveSetupTest extends TestCase
         self::assertSame(
             '<table><thead><tr><th scope="col">A</th><th scope="col">B</th></tr></thead></table>',
             $setup->render("{header-rows=3}\n::: list-table\n- - A\n  - B\n:::\n"),
+        );
+    }
+
+    public function testListTableCellUsesTheRegisteredInlineHooks(): void
+    {
+        $setup = new CarveSetup();
+        (new CarveHostExtensions())->register($setup);
+        (new CarvePresentation())->register($setup);
+
+        self::assertSame(
+            '<table><thead><tr><th scope="col"><span class="carve-badge carve-badge--danger">Sale</span></th><th scope="col">B</th></tr></thead></table>',
+            $setup->render("{header-rows=1}\n::: list-table\n- - :badge[Sale|danger]\n  - B\n:::\n"),
         );
     }
 

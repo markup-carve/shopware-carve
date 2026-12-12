@@ -4,75 +4,113 @@ declare(strict_types=1);
 
 namespace MarkupCarve\Shopware\Service;
 
+use MarkupCarve\Carve\Ast\BlockContent;
+use MarkupCarve\Carve\Ast\Node as TypedNode;
+use MarkupCarve\Carve\Ast\Node\Div;
+use MarkupCarve\Carve\Ast\Node\Document;
+use MarkupCarve\Carve\Ast\Node\InlineExtension;
+use MarkupCarve\Carve\Ast\Node\Paragraph;
+use MarkupCarve\Carve\Carve;
+use MarkupCarve\Carve\Extension\Output\Attribute;
+use MarkupCarve\Carve\Extension\Output\Element;
+use MarkupCarve\Carve\Extension\Output\Fragment;
+use MarkupCarve\Carve\Extension\Output\OutputNode;
+use MarkupCarve\Carve\Extension\Output\Text;
 use MarkupCarve\Carve\Extension\RenderHost;
-use MarkupCarve\Carve\Node;
+use MarkupCarve\Carve\Options;
 
-/**
- * What a Shopware render hook receives for one claimed `:name[...]`, `::: name` or fence node.
- */
 final class CarveHookCall
 {
+    public readonly TypedNode $node;
+
     /**
-     * @param string $form `inline`, `div` or `fence`.
-     * @param string $name The source name.
-     * @param \MarkupCarve\Carve\Node $node The core node the hook claimed.
-     * @param array<string, string> $source The source record (body, title).
-     * @param \MarkupCarve\Carve\Extension\RenderHost $host
+     * @var array{body: string, title: string}
      */
+    public readonly array $source;
+
     public function __construct(
         public readonly string $form,
         public readonly string $name,
-        public readonly Node $node,
-        public readonly array $source,
+        TypedNode $extension,
         private readonly RenderHost $host,
+        private readonly Options $options,
     ) {
+        $this->node = CarveSetup::claimed($extension) ?? $extension;
+        $source = $extension->source ?? null;
+        $this->source = ['body' => $source->body ?? '', 'title' => $source->title ?? ''];
     }
 
-    /**
-     * The trimmed plain text of the content, the 0.1 "argument" of an extension.
-     */
     public function argument(): string
     {
-        if ($this->form === 'fence') {
-            return trim($this->source['body'] ?? '');
-        }
-
-        return trim(CarveTree::text($this->node));
+        return trim($this->form === 'fence' ? $this->source['body'] : CarveTree::text($this->node));
     }
 
     public function childrenHtml(): string
     {
-        $children = $this->node->children ?? [];
+        if ($this->node instanceof InlineExtension) {
+            return $this->inlinesHtml($this->node->children);
+        }
 
-        return $this->form === 'inline' ? ($this->host->inlines)($children) : ($this->host->blocks)($children);
+        return $this->blocksHtml($this->node->children ?? []);
+    }
+
+    public function childrenOutput(): OutputNode
+    {
+        return $this->node instanceof InlineExtension
+            ? $this->inlinesOutput($this->node->children)
+            : $this->blocksOutput($this->node->children ?? []);
+    }
+
+    /**
+     * @param list<\MarkupCarve\Carve\Ast\InlineContent> $nodes
+     */
+    public function inlinesOutput(array $nodes): OutputNode
+    {
+        return $this->host->inlines($nodes);
+    }
+
+    /**
+     * @param list<\MarkupCarve\Carve\Ast\BlockContent> $nodes
+     */
+    public function blocksOutput(array $nodes): OutputNode
+    {
+        return $this->host->blocks($nodes);
     }
 
     public function title(): string
     {
-        return trim($this->source['title'] ?? '');
+        return trim($this->source['title']);
     }
 
     public function titleHtml(): string
     {
-        $title = $this->node->f['title'] ?? null;
+        return $this->node instanceof Div && $this->node->title !== null
+            ? trim($this->inlinesHtml($this->node->title))
+            : htmlspecialchars($this->title(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
 
-        return is_array($title) ? trim(($this->host->inlines)($title)) : RenderHost::escapeText($this->title());
+    public function titleOutput(): OutputNode
+    {
+        return $this->node instanceof Div && $this->node->title !== null
+            ? $this->host->inlines($this->node->title) : new Text($this->title());
     }
 
     /**
-     * @param array<\MarkupCarve\Carve\Node> $nodes
+     * @param list<\MarkupCarve\Carve\Ast\InlineContent> $nodes
      */
     public function inlinesHtml(array $nodes): string
     {
-        return ($this->host->inlines)($nodes);
+        $html = Carve::render(new Document([new Paragraph($nodes)]), $this->options);
+
+        return preg_replace('~^<p>|</p>\n?$~', '', $html) ?? $html;
     }
 
     /**
-     * @param array<\MarkupCarve\Carve\Node> $nodes
+     * @param list<\MarkupCarve\Carve\Ast\BlockContent> $nodes
      */
     public function blocksHtml(array $nodes): string
     {
-        return ($this->host->blocks)($nodes);
+        return Carve::render(new Document($nodes), $this->options);
     }
 
     public function attribute(string $name): ?string
@@ -90,16 +128,26 @@ final class CarveHookCall
         return CarveTree::hasAttributes($this->node);
     }
 
-    /**
-     * The core rendering of the claimed node, as if no hook had claimed it.
-     */
-    public function fallbackHtml(): string
+    public function fallback(): OutputNode
     {
-        return $this->form === 'inline' ? ($this->host->inlines)([$this->node]) : ($this->host->blocks)([$this->node]);
+        if ($this->node instanceof InlineExtension) {
+            $classes = ['ext-' . $this->name, ...$this->node->attrs->classes ?? []];
+            $attrs = [new Attribute('class', implode(' ', $classes))];
+            if ($this->node->attrs?->id !== null) {
+                $attrs[] = new Attribute('id', $this->node->attrs->id);
+            }
+            foreach ($this->node->attrs->keyValues ?? [] as [$key, $value]) {
+                $attrs[] = new Attribute($key, $value);
+            }
+
+            return new Element('span', $attrs, [$this->host->inlines($this->node->children)]);
+        }
+
+        return $this->node instanceof BlockContent ? $this->host->blocks([$this->node]) : new Fragment();
     }
 
     public function nextId(string $prefix): string
     {
-        return ($this->host->nextId)($prefix);
+        return $this->host->nextId($prefix);
     }
 }

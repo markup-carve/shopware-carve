@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "edd2585a76230aabc6ebe17dce1d8c1c",
+    "content-hash": "14514c1896ba21235d82df84373bfe84",
     "packages": [
         {
             "name": "brick/math",
@@ -3646,16 +3646,16 @@
         },
         {
             "name": "markup-carve/carve-php",
-            "version": "0.2.0",
+            "version": "0.2.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/markup-carve/carve-php.git",
-                "reference": "fb0f83e82be9c780810c3625022c67361e889140"
+                "reference": "9910046cb7ce30ff3d211f78e87f43b6bb43e992"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/markup-carve/carve-php/zipball/fb0f83e82be9c780810c3625022c67361e889140",
-                "reference": "fb0f83e82be9c780810c3625022c67361e889140",
+                "url": "https://api.github.com/repos/markup-carve/carve-php/zipball/9910046cb7ce30ff3d211f78e87f43b6bb43e992",
+                "reference": "9910046cb7ce30ff3d211f78e87f43b6bb43e992",
                 "shasum": ""
             },
             "require": {
@@ -3669,7 +3669,7 @@
                 "league/commonmark": "^2.10.10",
                 "php-collective/code-sniffer": "^0.6.8",
                 "php-collective/djot": "^0.1.36",
-                "phpstan/phpstan": ">=2.1.32 <2.4",
+                "phpstan/phpstan": "^2.4.0",
                 "phpunit/phpunit": "^11.0 || ^12.0 || ^13.0"
             },
             "suggest": {
@@ -3687,7 +3687,44 @@
                     "MarkupCarve\\Carve\\": "src/"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
+            "autoload-dev": {
+                "psr-4": {
+                    "MarkupCarve\\Carve\\Test\\": "tests/"
+                }
+            },
+            "scripts": {
+                "check": [
+                    "@cs-check",
+                    "@complexity",
+                    "@internal-types",
+                    "@stan",
+                    "@test"
+                ],
+                "cs-check": [
+                    "phpcs --colors --parallel=16"
+                ],
+                "complexity": [
+                    "@php scripts/check-complexity.php"
+                ],
+                "internal-types": [
+                    "@php scripts/check-internal-types.php"
+                ],
+                "cs-fix": [
+                    "phpcbf --colors --parallel=16"
+                ],
+                "fuzz": [
+                    "@php -d pcov.enabled=0 scripts/fuzz.php"
+                ],
+                "stan": [
+                    "phpstan analyze --memory-limit=1G"
+                ],
+                "tables-check": [
+                    "@php scripts/generate-tables.php --check"
+                ],
+                "test": [
+                    "@php -d pcov.enabled=0 vendor/bin/phpunit"
+                ]
+            },
             "license": [
                 "MIT"
             ],
@@ -3713,17 +3750,16 @@
                 "renderer"
             ],
             "support": {
-                "issues": "https://github.com/markup-carve/carve-php/issues",
-                "source": "https://github.com/markup-carve/carve-php/tree/0.2.0"
+                "source": "https://github.com/markup-carve/carve-php/tree/0.2.1",
+                "issues": "https://github.com/markup-carve/carve-php/issues"
             },
             "funding": [
                 {
-                    "url": "https://github.com/dereuromark",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/dereuromark"
                 }
             ],
-            "time": "2026-12-04T11:07:59+00:00",
-            "published-time": "2026-12-04T11:31:48+00:00"
+            "time": "2026-12-12T12:18:44+00:00"
         },
         {
             "name": "masterminds/html5",
