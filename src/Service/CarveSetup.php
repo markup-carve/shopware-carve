@@ -297,7 +297,7 @@ class CarveSetup
      * @param \MarkupCarve\Carve\Extension\RenderHost $host
      * @param string $form
      * @param string $name
-@param list<\Closure(\MarkupCarve\Shopware\Service\CarveHookCall): ?string> $hooks
+     * @param array<\Closure(\MarkupCarve\Shopware\Service\CarveHookCall): ?string> $hooks
      */
     private function renderHook(TypedNode $node, RenderHost $host, string $form, string $name, array $hooks): OutputNode
     {
