@@ -6,6 +6,7 @@ namespace MarkupCarve\Shopware\Service;
 
 use Closure;
 use MarkupCarve\Carve\Carve;
+use MarkupCarve\Carve\Include\IncludeDependency;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
 
@@ -64,7 +65,7 @@ class CarveRenderer
      * @param string|null $locale
      * @param string|null $namespace
      * @param \MarkupCarve\Shopware\Service\CarveSetup|null $setup
-     * @param \Closure(\MarkupCarve\Carve\Node): void|null $prepare
+     * @param \Closure(\MarkupCarve\Carve\Ast\Node\Document): void|null $prepare
      */
     public function toHtmlWithIncludes(
         ?string $source,
@@ -97,13 +98,13 @@ class CarveRenderer
 
         $warnings = [];
         foreach ($parsed->diagnostics as $diagnostic) {
-            if (!str_starts_with($diagnostic->code, 'include-')) {
+            if (!str_starts_with($diagnostic->code->value, 'include-')) {
                 continue;
             }
             $text = $diagnostic->file === null ? $source : $this->includedText($diagnostic->file);
             $at = CarveLintWarning::fromDiagnostic($diagnostic, $text ?? '');
             $warnings[] = [
-                'rule' => $diagnostic->code,
+                'rule' => $diagnostic->code->value,
                 'message' => $diagnostic->message,
                 'file' => $this->includeGate->containedIdentity($diagnostic->file),
                 'line' => $text === null ? 0 : $at->line,
@@ -115,9 +116,9 @@ class CarveRenderer
             html: FragmentNamespace::apply($setup->render($document), $namespace),
             expanded: true,
             warnings: $warnings,
-            dependencies: array_map(fn (array $dependency): array => [
-                'path' => $this->includeGate->containedIdentity((string)($dependency['file'] ?? $dependency['path'])) ?? CarveIncludeResult::OUTSIDE_ROOT,
-                'resolved' => (bool)$dependency['read'],
+            dependencies: array_map(fn (IncludeDependency $dependency): array => [
+                'path' => $this->includeGate->containedIdentity($dependency->file ?? $dependency->path) ?? CarveIncludeResult::OUTSIDE_ROOT,
+                'resolved' => $dependency->read,
             ], Carve::includeDependencies($document)),
         );
     }
