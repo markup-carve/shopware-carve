@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace MarkupCarve\Shopware\Service;
 
-use MarkupCarve\Carve\Attrs;
 use MarkupCarve\Carve\Extension\DocumentTransform;
 use MarkupCarve\Carve\Extension\Tabs;
 use MarkupCarve\Carve\Node;
@@ -76,28 +75,7 @@ class CarveHostExtensions
      */
     public function externalLinks(CarveSetup $setup, string $rel, string $target): void
     {
-        $setup->addTransform(new DocumentTransform('shopware.external-links', static function (Node $document) use ($rel, $target): Node {
-            CarveTree::walk($document, static function (Node $node) use ($rel, $target): void {
-                $href = $node->f['href'] ?? null;
-                if ($node->type !== 'link' || !is_string($href) || preg_match('#^https?://[^/?\#\s]#i', $href) !== 1) {
-                    return;
-                }
-                $attrs = $node->f['attrs'] ?? null;
-                if (!$attrs instanceof Attrs) {
-                    $attrs = new Attrs();
-                    $node->f['attrs'] = $attrs;
-                }
-                $keys = array_column($attrs->pairs, 0);
-                if ($target !== '' && !in_array('target', $keys, true)) {
-                    $attrs->pairs[] = ['target', $target];
-                }
-                if ($rel !== '' && !in_array('rel', $keys, true)) {
-                    $attrs->pairs[] = ['rel', $rel];
-                }
-            });
-
-            return $document;
-        }));
+        $setup->addTransform(new DocumentTransform('shopware.external-links', new ExternalLinksTransform($rel, $target)));
     }
 
     /**
