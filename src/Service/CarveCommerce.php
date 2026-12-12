@@ -6,13 +6,10 @@ namespace MarkupCarve\Shopware\Service;
 
 use MarkupCarve\Carve\Ast\Node as TypedNode;
 use MarkupCarve\Carve\Ast\Node\BlockExtension;
-use MarkupCarve\Carve\Ast\Node\Code;
 use MarkupCarve\Carve\Ast\Node\Div;
 use MarkupCarve\Carve\Ast\Node\Document;
 use MarkupCarve\Carve\Ast\Node\InlineExtension;
-use MarkupCarve\Carve\Ast\Node\LiteralInline;
 use MarkupCarve\Carve\Ast\Node\Paragraph;
-use MarkupCarve\Carve\Ast\Node\Text;
 use MarkupCarve\Carve\Ast\NodeWalker;
 use MarkupCarve\Carve\Ast\Value\DocumentExtensionsItem;
 use MarkupCarve\Carve\Ast\Value\JsonValue;
@@ -199,17 +196,7 @@ class CarveCommerce implements ResetInterface
 
     private static function inlineText(InlineExtension $node): string
     {
-        $text = '';
-        foreach ($node->children as $child) {
-            if (!$child instanceof TypedNode) {
-                continue;
-            }
-            foreach ((new NodeWalker($child))->walk() as $inside) {
-                if ($inside instanceof Text || $inside instanceof Code || $inside instanceof LiteralInline) {
-                    $text .= $inside->value;
-                }
-            }
-        }
+        $text = CarveTree::text($node);
 
         return $text === '' ? ($node->source->body ?? '') : $text;
     }
@@ -219,17 +206,7 @@ class CarveCommerce implements ResetInterface
      */
     private static function typedGridSkus(Div $node): array
     {
-        $text = '';
-        foreach ($node->children as $child) {
-            if (!$child instanceof TypedNode) {
-                continue;
-            }
-            foreach ((new NodeWalker($child))->walk() as $inside) {
-                if ($inside instanceof Text) {
-                    $text .= $inside->value;
-                }
-            }
-        }
+        $text = CarveTree::text($node);
 
         return array_slice(array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', $text) ?: []))), 0, 24);
     }

@@ -45,7 +45,7 @@ class CarveSetup
     public const NAMESPACE = 'shopware';
 
     /**
-     * @var array<string, array<string, array<\Closure(\MarkupCarve\Shopware\Service\CarveHookCall): ?string>>>
+     * @var array<string, array<string, array<\Closure(\MarkupCarve\Shopware\Service\CarveHookCall): (\MarkupCarve\Carve\Extension\Output\OutputNode|string|null)>>>
      */
     private array $hooks = ['inline' => [], 'div' => [], 'fence' => []];
 
@@ -79,7 +79,7 @@ class CarveSetup
     /**
      * @param string $form `inline`, `div` or `fence`.
      * @param string $name
-     * @param \Closure(\MarkupCarve\Shopware\Service\CarveHookCall): ?string $hook
+     * @param \Closure(\MarkupCarve\Shopware\Service\CarveHookCall): (\MarkupCarve\Carve\Extension\Output\OutputNode|string|null) $hook
      */
     public function on(string $form, string $name, Closure $hook): void
     {
@@ -297,7 +297,7 @@ class CarveSetup
      * @param \MarkupCarve\Carve\Extension\RenderHost $host
      * @param string $form
      * @param string $name
-     * @param array<\Closure(\MarkupCarve\Shopware\Service\CarveHookCall): ?string> $hooks
+     * @param array<\Closure(\MarkupCarve\Shopware\Service\CarveHookCall): (\MarkupCarve\Carve\Extension\Output\OutputNode|string|null)> $hooks
      */
     private function renderHook(TypedNode $node, RenderHost $host, string $form, string $name, array $hooks): OutputNode
     {
@@ -305,7 +305,7 @@ class CarveSetup
         foreach ($hooks as $hook) {
             $html = $hook($call);
             if ($html !== null) {
-                return new Raw($html);
+                return $html instanceof OutputNode ? $html : new Raw($html);
             }
         }
 
@@ -326,7 +326,7 @@ class CarveSetup
         if ($node instanceof BlockExtension) {
             $core = $node->fallback[0] ?? null;
 
-            return $core instanceof TypedNode ? $core : null;
+            return $core instanceof Div ? $core->withChildren($node->children) : ($core instanceof TypedNode ? $core : null);
         }
 
         return new InlineExtension($node->children, $node->source->name ?? $node->name, attrs: $node->attrs, source: $node->source);

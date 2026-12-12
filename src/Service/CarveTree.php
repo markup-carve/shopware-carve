@@ -8,14 +8,26 @@ use Closure;
 use MarkupCarve\Carve\Ast\Attributed;
 use MarkupCarve\Carve\Ast\Node;
 use MarkupCarve\Carve\Ast\Node\Abbreviation;
+use MarkupCarve\Carve\Ast\Node\BlockExtension;
 use MarkupCarve\Carve\Ast\Node\Code;
+use MarkupCarve\Carve\Ast\Node\Comment;
+use MarkupCarve\Carve\Ast\Node\CriticComment;
+use MarkupCarve\Carve\Ast\Node\FootnoteRef;
+use MarkupCarve\Carve\Ast\Node\HardBreak;
 use MarkupCarve\Carve\Ast\Node\Image;
+use MarkupCarve\Carve\Ast\Node\InlineExtension;
+use MarkupCarve\Carve\Ast\Node\InlineFootnote;
 use MarkupCarve\Carve\Ast\Node\LiteralInline;
+use MarkupCarve\Carve\Ast\Node\Math;
 use MarkupCarve\Carve\Ast\Node\Mention;
 use MarkupCarve\Carve\Ast\Node\NonBreakingSpace;
+use MarkupCarve\Carve\Ast\Node\RawInline;
 use MarkupCarve\Carve\Ast\Node\SmartPunctuation;
+use MarkupCarve\Carve\Ast\Node\SoftBreak;
+use MarkupCarve\Carve\Ast\Node\Symbol;
 use MarkupCarve\Carve\Ast\Node\Tag;
 use MarkupCarve\Carve\Ast\Node\Text;
+use MarkupCarve\Carve\Ast\Node\Xref;
 use MarkupCarve\Carve\Ast\NodeWalker;
 
 final class CarveTree
@@ -67,9 +79,28 @@ final class CarveTree
         if ($node instanceof SmartPunctuation) {
             return $node->glyph;
         }
+        if ($node instanceof Math) {
+            return $node->value;
+        }
+        if ($node instanceof Symbol) {
+            return ':' . $node->name . ':';
+        }
+        if ($node instanceof SoftBreak || $node instanceof HardBreak) {
+            return ' ';
+        }
+        if (
+            $node instanceof FootnoteRef || $node instanceof InlineFootnote || $node instanceof Xref
+            || $node instanceof RawInline || $node instanceof Comment || $node instanceof CriticComment
+        ) {
+            return '';
+        }
+        $children = $node instanceof InlineExtension || $node instanceof BlockExtension
+            ? $node->children : self::kids($node);
         $text = '';
-        foreach (self::kids($node) as $kid) {
-            $text .= self::text($kid);
+        foreach ($children as $kid) {
+            if ($kid instanceof Node) {
+                $text .= self::text($kid);
+            }
         }
 
         return $text;

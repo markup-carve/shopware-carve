@@ -15,6 +15,7 @@ use MarkupCarve\Carve\Extension\Output\Attribute;
 use MarkupCarve\Carve\Extension\Output\Element;
 use MarkupCarve\Carve\Extension\Output\Fragment;
 use MarkupCarve\Carve\Extension\Output\OutputNode;
+use MarkupCarve\Carve\Extension\Output\Text;
 use MarkupCarve\Carve\Extension\RenderHost;
 use MarkupCarve\Carve\Options;
 
@@ -53,6 +54,29 @@ final class CarveHookCall
         return $this->blocksHtml($this->node->children ?? []);
     }
 
+    public function childrenOutput(): OutputNode
+    {
+        return $this->node instanceof InlineExtension
+            ? $this->inlinesOutput($this->node->children)
+            : $this->blocksOutput($this->node->children ?? []);
+    }
+
+    /**
+     * @param list<\MarkupCarve\Carve\Ast\InlineContent> $nodes
+     */
+    public function inlinesOutput(array $nodes): OutputNode
+    {
+        return $this->host->inlines($nodes);
+    }
+
+    /**
+     * @param list<\MarkupCarve\Carve\Ast\BlockContent> $nodes
+     */
+    public function blocksOutput(array $nodes): OutputNode
+    {
+        return $this->host->blocks($nodes);
+    }
+
     public function title(): string
     {
         return trim($this->source['title']);
@@ -63,6 +87,12 @@ final class CarveHookCall
         return $this->node instanceof Div && $this->node->title !== null
             ? trim($this->inlinesHtml($this->node->title))
             : htmlspecialchars($this->title(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    public function titleOutput(): OutputNode
+    {
+        return $this->node instanceof Div && $this->node->title !== null
+            ? $this->host->inlines($this->node->title) : new Text($this->title());
     }
 
     /**

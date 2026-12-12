@@ -23,6 +23,36 @@ use Twig\Loader\ArrayLoader;
 
 final class TypedCommercePrefetchTest extends TestCase
 {
+    public function testGridPrefetchIncludesCodeSpanSku(): void
+    {
+        $context = $this->createStub(SalesChannelContext::class);
+        $framework = Context::createDefaultContext();
+        $context->method('getContext')->willReturn($framework);
+        $context->method('getSalesChannelId')->willReturn(str_repeat('a', 32));
+
+        $repository = $this->createMock(SalesChannelRepository::class);
+        $repository->expects(self::once())->method('search')->willReturnCallback(
+            static function (Criteria $criteria, SalesChannelContext $actual) use ($context, $framework): EntitySearchResult {
+                self::assertSame($context, $actual);
+                $filters = array_values(array_filter($criteria->getFilters(), static fn ($filter): bool => $filter instanceof EqualsAnyFilter));
+                self::assertCount(1, $filters);
+                self::assertSame(['CODE'], $filters[0]->getValue());
+
+                return new EntitySearchResult('product', 0, new SalesChannelProductCollection(), null, $criteria, $framework);
+            },
+        );
+        $commerce = new CarveCommerce(
+            $repository,
+            $this->createStub(SeoUrlPlaceholderHandlerInterface::class),
+            $this->createStub(CurrencyFormatter::class),
+            $this->createStub(TranslatorInterface::class),
+            new Environment(new ArrayLoader()),
+            $this->createStub(EventDispatcherInterface::class),
+        );
+
+        $commerce->prepare(Carve::parse("::: product-grid\n`CODE`\n:::"), $context);
+    }
+
     public function testTypedDocumentCollectsProductReferencesOnce(): void
     {
         $context = $this->createStub(SalesChannelContext::class);

@@ -6,6 +6,7 @@ namespace MarkupCarve\Shopware\Tests\Service;
 
 use MarkupCarve\Carve\Carve;
 use MarkupCarve\Shopware\Service\CarveConverterFactory;
+use MarkupCarve\Shopware\Service\CarveImport;
 use MarkupCarve\Shopware\Service\CarveRenderer;
 use MarkupCarve\Shopware\Service\CarveSetup;
 use PHPUnit\Framework\TestCase;
@@ -83,6 +84,7 @@ CARVE;
         $encoded = Carve::encodeTree($tree);
         self::assertStringContainsString('"astVersion":"3.0"', $encoded);
         self::assertStringContainsString('"attrs":{"id":"sample"}', $encoded);
+        self::assertSame($html, $this->renderer->toHtml(CarveImport::convert('html', $html)['source']));
     }
 
     public function testMappedSymbolShortcodeIsReplacedAndUnmappedIsLiteral(): void
