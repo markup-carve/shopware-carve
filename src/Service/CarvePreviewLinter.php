@@ -7,8 +7,9 @@ namespace MarkupCarve\Shopware\Service;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
+use MarkupCarve\Carve\Ast\Node\Link;
+use MarkupCarve\Carve\Ast\NodeWalker;
 use MarkupCarve\Carve\Carve;
-use MarkupCarve\Carve\Node;
 
 class CarvePreviewLinter
 {
@@ -31,7 +32,7 @@ class CarvePreviewLinter
         $warnings = [];
         foreach (Carve::lint($source, $setup->parseOptions()) as $diagnostic) {
             // The preview checks fragments against its own rendered ids below.
-            if ($diagnostic->code === 'broken-fragment-link' || (!$referenceChecks && in_array($diagnostic->code, self::REFERENCE_RULES, true))) {
+            if ($diagnostic->code->value === 'broken-fragment-link' || (!$referenceChecks && in_array($diagnostic->code->value, self::REFERENCE_RULES, true))) {
                 continue;
             }
             $warnings[] = CarveLintWarning::fromDiagnostic($diagnostic, $source);
@@ -76,24 +77,24 @@ class CarvePreviewLinter
             }
         }
         $warnings = [];
-        CarveTree::walk($setup->parse($source), static function (Node $node) use ($hrefs, $ids, $source, &$warnings): void {
-            $href = $node->f['href'] ?? null;
-            if ($node->type !== 'link' || !is_string($href) || !str_starts_with($href, '#') || !isset($hrefs[$href]) || $node->start < 0) {
-                return;
+        foreach ((new NodeWalker($setup->parse($source)))->walk() as $node) {
+            if (!$node instanceof Link || $node->href === null || !str_starts_with($node->href, '#') || !isset($hrefs[$node->href]) || $node->pos === null) {
+                continue;
             }
+            $href = $node->href;
             $fragment = explode(':~:', substr($href, 1), 2)[0];
             $decoded = rawurldecode($fragment);
             if ($fragment === '' || strtolower($decoded) === 'top' || isset($ids[$fragment]) || isset($ids[$decoded])) {
-                return;
+                continue;
             }
             $warnings[] = CarveLintWarning::at(
                 $source,
-                $node->start,
-                $node->end,
+                $node->pos->startOffset,
+                $node->pos->endOffset,
                 'broken-fragment-link',
                 'Link to "' . $href . '" matches no id in this preview.',
             );
-        });
+        }
 
         return $warnings;
     }
