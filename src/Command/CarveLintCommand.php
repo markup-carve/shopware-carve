@@ -7,6 +7,8 @@ namespace MarkupCarve\Shopware\Command;
 use MarkupCarve\Carve\Carve;
 use MarkupCarve\Carve\Include\FileResolver;
 use MarkupCarve\Carve\Include\IncludeResolver;
+use MarkupCarve\Carve\Option\Includes;
+use MarkupCarve\Carve\Options;
 use MarkupCarve\Shopware\Service\CarveLintWarning;
 use MarkupCarve\Shopware\Service\CarveRenderer;
 use MarkupCarve\Shopware\Service\CarveStoredSources;
@@ -99,7 +101,7 @@ class CarveLintCommand extends Command
             $includes['file'] = str_replace(DIRECTORY_SEPARATOR, '/', substr($path, strlen($prefix)));
         }
         $warnings = [];
-        foreach (Carve::lint($source, ['includes' => $includes]) as $diagnostic) {
+        foreach (Carve::lint($source, new Options(includes: new Includes($resolver, $includes['file'] ?? null))) as $diagnostic) {
             $file = $diagnostic->file;
             if ($file === null || $file === ($includes['file'] ?? null)) {
                 $warnings[] = CarveLintWarning::fromDiagnostic($diagnostic, $source, null);

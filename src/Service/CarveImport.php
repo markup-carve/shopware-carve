@@ -6,6 +6,9 @@ namespace MarkupCarve\Shopware\Service;
 
 use MarkupCarve\Carve\Carve;
 use MarkupCarve\Carve\Diagnostics\Diagnostic;
+use MarkupCarve\Carve\Option\ImportFormat;
+use MarkupCarve\Carve\Option\PhpImport;
+use MarkupCarve\Carve\Options;
 use RuntimeException;
 
 /**
@@ -36,14 +39,14 @@ final class CarveImport
         if (!self::supports($format)) {
             throw new RuntimeException(sprintf('The Carve "%s" importer is not available in carve-php 0.2.', $format));
         }
-        $result = $format === 'html' ? Carve::importHtml($input) : Carve::importDocument($input, ['from' => $format]);
+        $result = Carve::importDocument($input, new Options(), new PhpImport(ImportFormat::from($format)));
 
         return [
             'source' => $result->source,
             'diagnostics' => $result->diagnostics,
             'report' => [
                 'sourceFormat' => $format,
-                'diagnostics' => array_map(static fn (Diagnostic $diagnostic): array => $diagnostic->toArray(), $result->diagnostics),
+                'diagnostics' => array_map(static fn (Diagnostic $diagnostic): array => $diagnostic->jsonSerialize(), $result->diagnostics),
             ],
         ];
     }
