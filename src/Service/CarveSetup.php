@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MarkupCarve\Shopware\Service;
 
 use Closure;
+use InvalidArgumentException;
 use MarkupCarve\Carve\Ast\Node\Document;
 use MarkupCarve\Carve\Attrs;
 use MarkupCarve\Carve\Carve;
@@ -12,6 +13,7 @@ use MarkupCarve\Carve\Extension\Claim;
 use MarkupCarve\Carve\Extension\DocumentTransform;
 use MarkupCarve\Carve\Extension\ExtensionDefinition;
 use MarkupCarve\Carve\Extension\RenderHost;
+use MarkupCarve\Carve\Include\IncludeResolver;
 use MarkupCarve\Carve\Node;
 use MarkupCarve\Carve\Option\Includes;
 use MarkupCarve\Carve\Option\RenderProfile;
@@ -118,13 +120,14 @@ class CarveSetup
     public function options(array $extra = []): Options
     {
         $values = $extra + $this->options;
+        $include = $values['includes'] ?? null;
 
         return new Options(
             extensions: array_values($this->extensions()),
             profile: RenderProfile::from((string)($values['profile'] ?? 'full')),
             rawHtml: (bool)($values['rawHtml'] ?? false),
             symbols: $values['symbols'] ?? [],
-            includes: isset($values['includes']) ? new Includes($values['includes']) : null,
+            includes: self::includeOption($include),
         );
     }
 
@@ -135,10 +138,50 @@ class CarveSetup
      */
     public function parseOptions(array $extra = []): Options
     {
+        $include = $extra['includes'] ?? null;
+
         return new Options(
             extensions: array_values($this->extensions()),
-            includes: isset($extra['includes']) ? new Includes($extra['includes']) : null,
+            includes: self::includeOption($include),
         );
+    }
+
+    /**
+     * @param \MarkupCarve\Carve\Include\IncludeResolver|\Closure|\MarkupCarve\Carve\Option\Includes|array<string, \MarkupCarve\Carve\Include\IncludeResolver|\Closure|string|int>|null $value
+     *
+     * @throws \InvalidArgumentException
+     */
+    private static function includeOption(IncludeResolver|Closure|Includes|array|null $value): ?Includes
+    {
+        if ($value === null) {
+            return null;
+        }
+        if ($value instanceof Includes) {
+            return $value;
+        }
+        if ($value instanceof IncludeResolver || $value instanceof Closure) {
+            return new Includes($value);
+        }
+
+        foreach (array_keys($value) as $key) {
+            if (!in_array($key, ['resolver', 'file', 'depth', 'bytes', 'maxDiagnostics'], true)) {
+                throw new InvalidArgumentException('Unknown include option: ' . $key);
+            }
+        }
+        $resolver = $value['resolver'] ?? null;
+        $file = $value['file'] ?? null;
+        $depth = $value['depth'] ?? null;
+        $bytes = $value['bytes'] ?? null;
+        $maxDiagnostics = $value['maxDiagnostics'] ?? null;
+        if (
+            !($resolver instanceof IncludeResolver || $resolver instanceof Closure)
+            || ($file !== null && !is_string($file)) || ($depth !== null && !is_int($depth))
+            || ($bytes !== null && !is_int($bytes)) || ($maxDiagnostics !== null && !is_int($maxDiagnostics))
+        ) {
+            throw new InvalidArgumentException('Malformed include options.');
+        }
+
+        return new Includes($resolver, $file, $depth, $bytes, $maxDiagnostics);
     }
 
     /**
