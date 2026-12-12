@@ -9,7 +9,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixes
 
-- Update the integration for the typed carve-php 0.2.1 API, including immutable trees and typed options (#131).
+- Update the integration for the typed carve-php 0.2.1 API, including immutable trees and typed options (#131, #132).
 
 ### Improvements
 
