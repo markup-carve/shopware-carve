@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace MarkupCarve\Shopware\Service;
 
+use MarkupCarve\Carve\Ast\Node\CodeBlock;
+use MarkupCarve\Carve\Ast\Node\ListItem;
+use MarkupCarve\Carve\Ast\Node\ListNode;
+use MarkupCarve\Carve\Ast\Node\Paragraph;
 use MarkupCarve\Carve\Extension\DocumentTransform;
 use MarkupCarve\Carve\Extension\Tabs;
-use MarkupCarve\Carve\Node;
 
 /**
  * The 0.1 bundled extensions this plugin enabled, rebuilt on carve-php 0.2 means until the engine's
@@ -146,10 +149,10 @@ class CarveHostExtensions
     {
         $items = [];
         foreach ($call->node->children ?? [] as $child) {
-            if ($child->type !== 'code_block') {
+            if (!$child instanceof CodeBlock) {
                 return null;
             }
-            $label = (string)($child->f['groupLabel'] ?? $child->f['syntax'] ?? 'Code');
+            $label = $child->groupLabel ?? $child->syntax ?? 'Code';
             $items[] = [$label, $child];
         }
         if ($items === []) {
@@ -174,16 +177,19 @@ class CarveHostExtensions
     private function listTable(CarveHookCall $call): ?string
     {
         $list = $call->node->children[0] ?? null;
-        if (!$list instanceof Node || $list->type !== 'list' || count($call->node->children ?? []) !== 1) {
+        if (!$list instanceof ListNode || count($call->node->children ?? []) !== 1) {
             return null;
         }
         $rows = [];
-        foreach ($list->children ?? [] as $item) {
-            $cells = $item->children[0] ?? null;
-            if ($cells === null || $cells->type !== 'list' || count($item->children ?? []) !== 1) {
+        foreach ($list->children as $item) {
+            if (!$item instanceof ListItem) {
                 return null;
             }
-            $rows[] = $cells->children ?? [];
+            $cells = $item->children[0] ?? null;
+            if (!$cells instanceof ListNode || count($item->children) !== 1) {
+                return null;
+            }
+            $rows[] = $cells->children;
         }
         $headerRows = min(count($rows), max(0, (int)($call->attribute('header-rows') ?? 0)));
         $html = '<table>';
@@ -196,6 +202,9 @@ class CarveHostExtensions
             }
             $html .= '<tr>';
             foreach ($cells as $cell) {
+                if (!$cell instanceof ListItem) {
+                    return null;
+                }
                 $tag = $index < $headerRows ? 'th scope="col"' : 'td';
                 $html .= '<' . $tag . '>' . $this->cellHtml($call, $cell) . '</' . explode(' ', $tag)[0] . '>';
             }
@@ -211,11 +220,11 @@ class CarveHostExtensions
         return $html . '</table>';
     }
 
-    private function cellHtml(CarveHookCall $call, Node $cell): string
+    private function cellHtml(CarveHookCall $call, ListItem $cell): string
     {
-        $children = $cell->children ?? [];
-        if (count($children) === 1 && $children[0]->type === 'paragraph') {
-            return $call->inlinesHtml($children[0]->children ?? []);
+        $children = $cell->children;
+        if (count($children) === 1 && $children[0] instanceof Paragraph) {
+            return $call->inlinesHtml($children[0]->children);
         }
 
         return $call->blocksHtml($children);

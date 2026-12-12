@@ -17,10 +17,11 @@ final class TypedIncludeOptionsTest extends TestCase
         $setup = new CarveSetup();
 
         foreach ([$setup->parseOptions(['includes' => $include]), $setup->options(['includes' => $include])] as $options) {
-            self::assertSame($resolver, $options->includes?->resolver);
-            self::assertSame('content/post.crv', $options->includes?->file);
-            self::assertSame(3, $options->includes?->depth);
-            self::assertSame(2048, $options->includes?->bytes);
+            self::assertNotNull($options->includes);
+            self::assertSame($resolver, $options->includes->resolver);
+            self::assertSame('content/post.crv', $options->includes->file);
+            self::assertSame(3, $options->includes->depth);
+            self::assertSame(2048, $options->includes->bytes);
         }
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MarkupCarve\Shopware\Tests\Service;
 
+use MarkupCarve\Carve\Ast\Node\InlineExtension;
 use MarkupCarve\Carve\Carve;
 use MarkupCarve\Shopware\Service\CarveHookCall;
 use MarkupCarve\Shopware\Service\CarveHostExtensions;
@@ -47,7 +48,7 @@ class CarveSetupTest extends TestCase
         $found = [];
         CarveTree::walk($setup->parse("::: note\n:product[A-1]{.card} and :product[#B2]\n:::\n"), static function ($node) use (&$found): void {
             $core = CarveTree::core($node);
-            if ($core->type === 'inline_extension' && ($core->f['name'] ?? null) === 'product') {
+            if ($core instanceof InlineExtension && $core->name === 'product') {
                 $found[] = CarveTree::text($core) . (CarveTree::hasClass($core, 'card') ? '+card' : '');
             }
         });

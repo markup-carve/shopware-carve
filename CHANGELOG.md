@@ -14,6 +14,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 ### Improvements
 
 - Require carve-php 0.2.1 for rendering, conversion, formatting, and diagnostics.
+- Refresh the README for Carve 0.2, put the online documentation first, and remove the duplicate license section (#127, #128, #130).
+- Cancel superseded pull request CI runs so each check reflects the current head.
+
+**Full Changelog**: https://github.com/markup-carve/shopware-carve/compare/0.2.0...0.2.1
 
 ## [0.2.0] - 2026-12-04
 The plugin renders with Carve 0.2 through carve-php 0.2.

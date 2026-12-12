@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MarkupCarve\Shopware\Tests\Service;
 
+use MarkupCarve\Carve\Carve;
 use MarkupCarve\Shopware\Service\CarveConverterFactory;
 use MarkupCarve\Shopware\Service\CarveRenderer;
 use MarkupCarve\Shopware\Service\CarveSetup;
@@ -41,6 +42,47 @@ class CarveRendererTest extends TestCase
     {
         $html = $this->renderer->toHtml('*bold* text');
         self::assertStringContainsString('<strong>bold</strong>', $html);
+    }
+
+    public function testPublishedEngineRendersDocumentSurfacesThroughPluginEntry(): void
+    {
+        $source = <<<'CARVE'
+{#sample}
+= Sample
+
+|= Name |= Qty |
+| Apples | 2 |
+
+[Guide](https://example.com)
+
+--> <==> <=>
+
+```php
+<?php echo 1;
+```
+
+```js
+const n = 1;
+```
+
+```carve
+= Nested
+```
+CARVE;
+        $html = $this->renderer->toHtml($source);
+
+        self::assertStringContainsString('<section id="sample">', $html);
+        self::assertStringContainsString('<th scope="col">Name</th>', $html);
+        self::assertStringContainsString('href="https://example.com"', $html);
+        self::assertStringContainsString('<p>→ ⇔ &lt;=&gt;</p>', $html);
+        foreach (['php', 'js', 'carve'] as $language) {
+            self::assertStringContainsString('class="language-' . $language . '"', $html);
+        }
+
+        $tree = $this->renderer->converter()->parse($source);
+        $encoded = Carve::encodeTree($tree);
+        self::assertStringContainsString('"astVersion":"3.0"', $encoded);
+        self::assertStringContainsString('"attrs":{"id":"sample"}', $encoded);
     }
 
     public function testMappedSymbolShortcodeIsReplacedAndUnmappedIsLiteral(): void

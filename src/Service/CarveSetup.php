@@ -6,15 +6,25 @@ namespace MarkupCarve\Shopware\Service;
 
 use Closure;
 use InvalidArgumentException;
+use MarkupCarve\Carve\Ast\BlockContent;
+use MarkupCarve\Carve\Ast\Enum\BlockExtensionForm;
+use MarkupCarve\Carve\Ast\Enum\InlineExtensionForm;
+use MarkupCarve\Carve\Ast\Node as TypedNode;
+use MarkupCarve\Carve\Ast\Node\BlockExtension;
+use MarkupCarve\Carve\Ast\Node\Div;
 use MarkupCarve\Carve\Ast\Node\Document;
-use MarkupCarve\Carve\Attrs;
+use MarkupCarve\Carve\Ast\Node\InlineExtension;
+use MarkupCarve\Carve\Ast\Value\BlockExtensionSource;
 use MarkupCarve\Carve\Carve;
 use MarkupCarve\Carve\Extension\Claim;
 use MarkupCarve\Carve\Extension\DocumentTransform;
 use MarkupCarve\Carve\Extension\ExtensionDefinition;
+use MarkupCarve\Carve\Extension\Matcher;
+use MarkupCarve\Carve\Extension\Output\OutputNode;
+use MarkupCarve\Carve\Extension\Output\Raw;
 use MarkupCarve\Carve\Extension\RenderHost;
 use MarkupCarve\Carve\Include\IncludeResolver;
-use MarkupCarve\Carve\Node;
+use MarkupCarve\Carve\Option\HeadingIds;
 use MarkupCarve\Carve\Option\Includes;
 use MarkupCarve\Carve\Option\RenderProfile;
 use MarkupCarve\Carve\Options;
@@ -124,6 +134,7 @@ class CarveSetup
 
         return new Options(
             extensions: array_values($this->extensions()),
+            headingIds: HeadingIds::from((string)($values['headingIds'] ?? 'keep-case')),
             profile: RenderProfile::from((string)($values['profile'] ?? 'full')),
             rawHtml: (bool)($values['rawHtml'] ?? false),
             symbols: $values['symbols'] ?? [],
@@ -139,9 +150,11 @@ class CarveSetup
     public function parseOptions(array $extra = []): Options
     {
         $include = $extra['includes'] ?? null;
+        $headingIds = $extra['headingIds'] ?? $this->options['headingIds'] ?? 'keep-case';
 
         return new Options(
             extensions: array_values($this->extensions()),
+            headingIds: HeadingIds::from((string)$headingIds),
             includes: self::includeOption($include),
         );
     }
@@ -218,6 +231,8 @@ class CarveSetup
     }
 
     /**
+     * @throws \InvalidArgumentException
+     *
      * @return array<\MarkupCarve\Carve\Extension\ExtensionDefinition>
      */
     private function hookDefinitions(): array
@@ -226,41 +241,20 @@ class CarveSetup
         foreach ($this->hooks as $form => $byName) {
             foreach ($byName as $name => $hooks) {
                 $qualified = self::NAMESPACE . '.' . $form . '-' . $name;
+                $kind = match ($form) {
+                    'inline' => InlineExtensionForm::Inline,
+                    'div' => BlockExtensionForm::Div,
+                    'fence' => BlockExtensionForm::Fence,
+                    default => throw new InvalidArgumentException('Unknown hook form: ' . $form),
+                };
                 $definitions[] = new ExtensionDefinition(
                     $qualified,
                     '1',
                     [],
-                    matcher: ['form' => $form, 'name' => $name],
-                    transform: static function (Claim $claim) use ($qualified, $form): Node {
-                        $node = new Node($form === 'inline' ? 'inline_extension' : 'block_extension', []);
-                        $attrs = $claim->node->f['attrs'] ?? null;
-                        // An inline fallback holds core inlines only, so the claimed node's attributes ride in props.
-                        $node->f = [
-                            'name' => $qualified,
-                            'version' => '1',
-                            'slots' => [],
-                            'props' => [
-                                'source' => $claim->source,
-                                'id' => $attrs instanceof Attrs ? $attrs->id : null,
-                                'classes' => $attrs instanceof Attrs ? $attrs->classes : [],
-                                'pairs' => $attrs instanceof Attrs ? $attrs->pairs : [],
-                            ],
-                            'fallback' => $form === 'inline' ? $claim->copyNode()->children ?? [] : [$claim->copyNode()],
-                        ];
-
-                        return $node;
-                    },
-                    renderer: static function (Node $node, RenderHost $host) use ($form, $name, $hooks): string {
-                        $call = new CarveHookCall($form, $name, self::claimed($node) ?? $node, (array)($node->f['props']['source'] ?? []), $host);
-                        foreach ($hooks as $hook) {
-                            $html = $hook($call);
-                            if ($html !== null) {
-                                return $html;
-                            }
-                        }
-
-                        return $call->fallbackHtml();
-                    },
+                    matcher: new Matcher($kind, $name),
+                    transform: static fn (Claim $claim): TypedNode => self::transformHook($claim, $qualified),
+                    renderer: fn (TypedNode $node, RenderHost $host): OutputNode => $this->renderHook($node, $host, $form, $name, $hooks),
+                    trustedRaw: true,
                 );
             }
         }
@@ -268,31 +262,73 @@ class CarveSetup
         return $definitions;
     }
 
+    private static function transformHook(Claim $claim, string $qualified): TypedNode
+    {
+        $core = $claim->typedNode();
+        if ($core instanceof InlineExtension) {
+            return new InlineExtension(
+                $core->children,
+                $qualified,
+                '1',
+                fallback: $claim->fallbackInlines(),
+                attrs: $core->attrs,
+                source: $core->source,
+            );
+        }
+        if ($core instanceof Div && $claim->source instanceof BlockExtensionSource) {
+            return new BlockExtension(
+                $core->children,
+                $qualified,
+                [$core],
+                '1',
+                attrs: $core->attrs,
+                source: $claim->source,
+            );
+        }
+        if ($core instanceof BlockContent && $claim->source instanceof BlockExtensionSource) {
+            return new BlockExtension([], $qualified, [$core], '1', source: $claim->source);
+        }
+
+        throw new InvalidArgumentException('A Shopware hook requires inline, div or fence content.');
+    }
+
+    /**
+     * @param \MarkupCarve\Carve\Ast\Node $node
+     * @param \MarkupCarve\Carve\Extension\RenderHost $host
+     * @param string $form
+     * @param string $name
+@param list<\Closure(\MarkupCarve\Shopware\Service\CarveHookCall): ?string> $hooks
+     */
+    private function renderHook(TypedNode $node, RenderHost $host, string $form, string $name, array $hooks): OutputNode
+    {
+        $call = new CarveHookCall($form, $name, $node, $host, $this->options());
+        foreach ($hooks as $hook) {
+            $html = $hook($call);
+            if ($html !== null) {
+                return new Raw($html);
+            }
+        }
+
+        return $call->fallback();
+    }
+
     /**
      * The core node a hook claimed, rebuilt from its extension node; null for any other node.
      */
-    public static function claimed(Node $node): ?Node
+    public static function claimed(TypedNode $node): ?TypedNode
     {
-        $name = $node->f['name'] ?? null;
-        $source = $node->f['props']['source'] ?? null;
-        if (
-            !in_array($node->type, ['inline_extension', 'block_extension'], true) || !is_string($name)
-            || !str_starts_with($name, self::NAMESPACE . '.') || !is_array($source)
-        ) {
+        if (!$node instanceof InlineExtension && !$node instanceof BlockExtension) {
             return null;
         }
-        $fallback = $node->f['fallback'] ?? [];
-        if ($node->type === 'block_extension') {
-            return ($fallback[0] ?? null) instanceof Node ? $fallback[0] : null;
+        if (!str_starts_with($node->name, self::NAMESPACE . '.')) {
+            return null;
         }
-        $props = $node->f['props'];
-        $attrs = new Attrs();
-        $attrs->id = $props['id'] ?? null;
-        $attrs->classes = $props['classes'] ?? [];
-        $attrs->pairs = $props['pairs'] ?? [];
-        $claimed = new Node('inline_extension', is_array($fallback) ? $fallback : []);
-        $claimed->f = ['name' => (string)($source['name'] ?? '')] + ($attrs->isEmpty() ? [] : ['attrs' => $attrs]);
+        if ($node instanceof BlockExtension) {
+            $core = $node->fallback[0] ?? null;
 
-        return $claimed;
+            return $core instanceof TypedNode ? $core : null;
+        }
+
+        return new InlineExtension($node->children, $node->source->name ?? $node->name, attrs: $node->attrs, source: $node->source);
     }
 }
