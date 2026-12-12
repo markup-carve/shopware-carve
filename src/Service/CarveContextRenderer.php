@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace MarkupCarve\Shopware\Service;
 
-use MarkupCarve\Carve\Node;
+use MarkupCarve\Carve\Ast\Node\Document;
 use Shopware\Core\Content\Seo\SeoUrlPlaceholderHandlerInterface;
 use Shopware\Core\System\Locale\LanguageLocaleCodeProvider;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
@@ -38,7 +38,7 @@ class CarveContextRenderer
         $setup = $this->factory->create($context->getSalesChannelId(), $locale);
         $this->commerce->register($setup, $context);
         $this->resources->register($setup, $context);
-        $prepare = fn (Node $document) => $this->commerce->prepare($document, $context);
+        $prepare = fn (Document $document) => $this->commerce->prepare($document, $context);
         if ($includes) {
             $result = $this->renderer->toHtmlWithIncludes(
                 $source,
