@@ -62,10 +62,11 @@ class CarveAppBlockTest extends TestCase
         $events->method('dispatch')->willReturnArgument(0);
         $converter = new CarveSetup();
         $this->commerce($events)->register($converter, $this->createStub(SalesChannelContext::class));
-        $html = $converter->render("# Hello\n\n{name=\"inventory.stock\"}\n::: app-block\n# Hello\n:::");
+        $html = $converter->render("# Hello\n\n{#stock name=\"inventory.stock\"}\n::: app-block\n# Hello\n:::");
 
         self::assertSame(1, substr_count($html, 'id="Hello"'));
         self::assertSame(1, substr_count($html, 'id="Hello-2"'));
+        self::assertStringContainsString('<div id="stock" class="app-block"', $html);
     }
 
     private function commerce(EventDispatcherInterface $events): CarveCommerce

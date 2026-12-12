@@ -300,7 +300,7 @@ class CarveCommerce implements ResetInterface
             $block = new CarveAppBlockEvent($name, $call->childrenHtml(), $context);
             $this->cacheTags->dispatch($block);
 
-            return $block->getHtml() ?? $call->childrenOutput();
+            return $block->getHtml() ?? $call->fallback();
         });
         foreach (['specs', 'product-card'] as $kind) {
             $setup->on('div', $kind, function (CarveHookCall $call) use ($context, $kind): string {
