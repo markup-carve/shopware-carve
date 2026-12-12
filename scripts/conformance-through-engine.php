@@ -15,6 +15,13 @@
 declare(strict_types=1);
 
 use MarkupCarve\Carve\Carve;
+use MarkupCarve\Carve\Option\HeadingIds;
+use MarkupCarve\Carve\Option\OptionDefault;
+use MarkupCarve\Carve\Option\RenderMode;
+use MarkupCarve\Carve\Option\RenderProfile;
+use MarkupCarve\Carve\Option\Social;
+use MarkupCarve\Carve\Option\UrlPolicy;
+use MarkupCarve\Carve\Options;
 
 /**
  * @var array<int, string> $arguments
@@ -90,7 +97,42 @@ foreach ($examples as $example) {
     $options = is_array($example['options'] ?? null) ? $example['options'] : [];
     $attempted++;
     try {
-        $got = Carve::render($input, $options);
+        $social = $options['social'] ?? null;
+        $policy = $options['urlPolicy'] ?? null;
+        $headingId = $options['headingIds'] ?? null;
+        $mentionUrl = is_array($social) ? ($social['mentionUrl'] ?? null) : null;
+        $tagUrl = is_array($social) ? ($social['tagUrl'] ?? null) : null;
+        $allow = is_array($policy) ? ($policy['allow'] ?? null) : null;
+        $deny = is_array($policy) ? ($policy['deny'] ?? null) : null;
+        if (($headingId !== null && !is_string($headingId)) || ($mentionUrl !== null && !is_string($mentionUrl))
+            || ($tagUrl !== null && !is_string($tagUrl)) || ($allow !== null && !is_array($allow))
+            || ($deny !== null && !is_array($deny))) {
+            throw new InvalidArgumentException('Malformed conformance options.');
+        }
+        $readScheme = static function ($scheme): string {
+            if (!is_string($scheme)) {
+                throw new InvalidArgumentException('Malformed conformance URL scheme.');
+            }
+
+            return $scheme;
+        };
+        $allow = $allow === null ? null : array_values(array_map($readScheme, $allow));
+        $deny = $deny === null ? null : array_values(array_map($readScheme, $deny));
+        $got = Carve::render($input, new Options(
+            headingIds: $headingId === null ? OptionDefault::Unset : HeadingIds::from($headingId),
+            rawHtml: array_key_exists('rawHtml', $options) ? $options['rawHtml'] : OptionDefault::Unset,
+            roundtrip: array_key_exists('roundtrip', $options) ? $options['roundtrip'] : OptionDefault::Unset,
+            profile: isset($options['profile']) ? RenderProfile::from($options['profile']) : OptionDefault::Unset,
+            mode: isset($options['mode']) ? RenderMode::from($options['mode']) : OptionDefault::Unset,
+            social: array_key_exists('social', $options) ? new Social(
+                mentionUrl: $mentionUrl,
+                tagUrl: $tagUrl,
+            ) : OptionDefault::Unset,
+            urlPolicy: array_key_exists('urlPolicy', $options) ? new UrlPolicy(
+                allow: $allow,
+                deny: $deny,
+            ) : OptionDefault::Unset,
+        ));
     } catch (Throwable) {
         $threw++;
         $wrong[] = $id;
