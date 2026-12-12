@@ -82,11 +82,5 @@
     "support": {
         "issues": "https://github.com/markup-carve/shopware-carve/issues",
         "source": "https://github.com/markup-carve/shopware-carve"
-    },
-    "repositories": [
-        {
-            "type": "vcs",
-            "url": "https://github.com/markup-carve/carve-php"
-        }
-    ]
+    }
 }
