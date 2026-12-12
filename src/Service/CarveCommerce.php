@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 namespace MarkupCarve\Shopware\Service;
 
+use MarkupCarve\Carve\Ast\Node as TypedNode;
+use MarkupCarve\Carve\Ast\Node\Code;
+use MarkupCarve\Carve\Ast\Node\Div;
+use MarkupCarve\Carve\Ast\Node\Document;
+use MarkupCarve\Carve\Ast\Node\InlineExtension;
+use MarkupCarve\Carve\Ast\Node\LiteralInline;
+use MarkupCarve\Carve\Ast\Node\Text;
+use MarkupCarve\Carve\Ast\NodeWalker;
 use MarkupCarve\Carve\Extension\DocumentTransform;
 use MarkupCarve\Carve\Extension\ExtensionDefinition;
 use MarkupCarve\Carve\Node;
@@ -85,26 +93,9 @@ class CarveCommerce implements ResetInterface
         $this->reviews = new WeakMap();
     }
 
-    public function prepare(Node $document, SalesChannelContext $context): void
+    public function prepare(Document $document, SalesChannelContext $context): void
     {
-        $skus = [];
-        $reviewSkus = [];
-        CarveTree::walk($document, function (Node $found) use (&$skus, &$reviewSkus): void {
-            $node = CarveTree::core($found);
-            $name = (string)($node->f['name'] ?? '');
-            if ($node->type === 'inline_extension' && in_array($name, self::PRODUCT_TYPES, true)) {
-                $skus[] = $this->argument($node);
-                if (in_array($name, ['rating', 'reviews-summary'], true)) {
-                    $reviewSkus[] = $this->argument($node);
-                }
-            }
-            if ($node->type === 'div' && (CarveTree::hasClass($node, 'specs') || CarveTree::hasClass($node, 'product-card'))) {
-                $skus[] = CarveTree::attribute($node, 'sku') ?? '';
-            }
-            if ($node->type === 'div' && CarveTree::hasClass($node, 'product-grid')) {
-                array_push($skus, ...$this->gridSkus($node));
-            }
-        });
+        [$skus, $reviewSkus] = $this->collectSkus($document);
         $cached = $this->products[$context] ?? [];
         $missing = array_values(array_filter(array_unique($skus), static fn (string $sku): bool => $sku !== '' && !array_key_exists($sku, $cached)));
         // Bound one document's catalog work independently of the parser's byte limit.
@@ -156,6 +147,86 @@ class CarveCommerce implements ResetInterface
             }
             $this->reviews[$context] = $reviews;
         }
+    }
+
+    /**
+     * @return array{list<string>, list<string>}
+     */
+    private function collectSkus(Document $document): array
+    {
+        $skus = [];
+        $reviewSkus = [];
+        foreach ((new NodeWalker($document))->walk() as $node) {
+            if ($node instanceof InlineExtension) {
+                $name = $node->source->name ?? $node->name;
+                if (!in_array($name, self::PRODUCT_TYPES, true)) {
+                    continue;
+                }
+                $sku = trim(self::inlineText($node));
+                $skus[] = $sku;
+                if (in_array($name, ['rating', 'reviews-summary'], true)) {
+                    $reviewSkus[] = $sku;
+                }
+            } elseif ($node instanceof Div) {
+                $classes = $node->attrs->classes ?? [];
+                if (in_array('specs', $classes, true) || in_array('product-card', $classes, true)) {
+                    $skus[] = self::typedAttribute($node, 'sku') ?? '';
+                }
+                if (in_array('product-grid', $classes, true)) {
+                    array_push($skus, ...self::typedGridSkus($node));
+                }
+            }
+        }
+
+        return [$skus, $reviewSkus];
+    }
+
+    private static function typedAttribute(Div $node, string $key): ?string
+    {
+        foreach ($node->attrs->keyValues ?? [] as [$name, $value]) {
+            if ($name === $key) {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+
+    private static function inlineText(InlineExtension $node): string
+    {
+        $text = '';
+        foreach ($node->children as $child) {
+            if (!$child instanceof TypedNode) {
+                continue;
+            }
+            foreach ((new NodeWalker($child))->walk() as $inside) {
+                if ($inside instanceof Text || $inside instanceof Code || $inside instanceof LiteralInline) {
+                    $text .= $inside->value;
+                }
+            }
+        }
+
+        return $text === '' ? ($node->source->body ?? '') : $text;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function typedGridSkus(Div $node): array
+    {
+        $text = '';
+        foreach ($node->children as $child) {
+            if (!$child instanceof TypedNode) {
+                continue;
+            }
+            foreach ((new NodeWalker($child))->walk() as $inside) {
+                if ($inside instanceof Text) {
+                    $text .= $inside->value;
+                }
+            }
+        }
+
+        return array_slice(array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', $text) ?: []))), 0, 24);
     }
 
     private function salesChannelProduct(ProductEntity $product): SalesChannelProductEntity
