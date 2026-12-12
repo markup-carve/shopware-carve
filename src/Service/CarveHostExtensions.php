@@ -42,7 +42,7 @@ class CarveHostExtensions
 
     public function register(CarveSetup $setup): void
     {
-        $setup->addExtension(...Tabs::extensions(true));
+        $setup->addExtension(...Tabs::bundle()->definitions());
         $setup->on('div', 'spoiler', fn (CarveHookCall $call): string => $this->disclosure('spoiler', $call, 'Spoiler'));
         $setup->on('div', 'details', fn (CarveHookCall $call): string => $this->disclosure('details', $call, 'Details'));
         $setup->on('inline', 'spoiler', static fn (CarveHookCall $call): string => '<span class="spoiler">' . $call->childrenHtml() . '</span>');
