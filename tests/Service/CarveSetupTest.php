@@ -30,6 +30,24 @@ class CarveSetupTest extends TestCase
         self::assertSame('<p><b>New x|ok</b> <span class="ext-other k">y</span></p>', $html);
     }
 
+    public function testRenderOverridesReachTypedOptions(): void
+    {
+        $setup = new CarveSetup();
+
+        self::assertSame(
+            '<p><a href="">Guide</a></p>',
+            $setup->render('[Guide](https://example.com)', ['urlPolicy' => ['deny' => ['https']]]),
+        );
+        self::assertStringContainsString(
+            'data-source-line="1"',
+            $setup->render('# Title', ['sourceLines' => true]),
+        );
+        self::assertStringContainsString(
+            'id="prefix-Title"',
+            $setup->render('# Title', ['idPrefix' => 'prefix-']),
+        );
+    }
+
     public function testHookArgumentsKeepNestedTextSymbolsAndMathOnce(): void
     {
         $setup = new CarveSetup();

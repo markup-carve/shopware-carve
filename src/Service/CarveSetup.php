@@ -26,7 +26,11 @@ use MarkupCarve\Carve\Extension\RenderHost;
 use MarkupCarve\Carve\Include\IncludeResolver;
 use MarkupCarve\Carve\Option\HeadingIds;
 use MarkupCarve\Carve\Option\Includes;
+use MarkupCarve\Carve\Option\OptionDefault;
+use MarkupCarve\Carve\Option\RenderMode;
 use MarkupCarve\Carve\Option\RenderProfile;
+use MarkupCarve\Carve\Option\SoftBreak;
+use MarkupCarve\Carve\Option\UrlPolicy;
 use MarkupCarve\Carve\Options;
 use MarkupCarve\Carve\RenderResult;
 
@@ -131,13 +135,26 @@ class CarveSetup
     {
         $values = $extra + $this->options;
         $include = $values['includes'] ?? null;
+        $urlPolicy = $values['urlPolicy'] ?? null;
+        if (is_array($urlPolicy)) {
+            $urlPolicy = new UrlPolicy($urlPolicy['allow'] ?? null, $urlPolicy['deny'] ?? null);
+        }
 
         return new Options(
             extensions: array_values($this->extensions()),
             headingIds: HeadingIds::from((string)($values['headingIds'] ?? 'keep-case')),
+            headingShift: (int)($values['headingShift'] ?? 0),
             profile: RenderProfile::from((string)($values['profile'] ?? 'full')),
             rawHtml: (bool)($values['rawHtml'] ?? false),
+            mode: RenderMode::from((string)($values['mode'] ?? 'interactive')),
+            sections: (bool)($values['sections'] ?? true),
+            smartTypography: (bool)($values['smartTypography'] ?? true),
+            softBreak: SoftBreak::from((string)($values['softBreak'] ?? 'newline')),
+            sourceLines: (bool)($values['sourceLines'] ?? false),
             symbols: $values['symbols'] ?? [],
+            urlPolicy: $urlPolicy ?? OptionDefault::Unset,
+            xrefDisplay: (bool)($values['xrefDisplay'] ?? false),
+            idPrefix: (string)($values['idPrefix'] ?? ''),
             includes: self::includeOption($include),
         );
     }
