@@ -1,3 +1,7 @@
+# 0.2.1
+- Erfordert carve-php 0.2.1 und arbeitet mit dessen typisierter API.
+- `<=>` bleibt Text, und die sechs neuen langen Pfeile wie `-->` und `<==>` werden als Pfeile dargestellt.
+
 # 0.2.0
 - Erfordert carve-php 0.2. Gespeichertes Carve folgt der Syntax von 0.2: Vorhandene Inhalte vor dem Update mit dem Upgrade-Werkzeug von 0.2 umschreiben.
 - Die HTML-Ausgabe folgt Carve 0.2, zum Beispiel werden Hinweisblöcke als <aside> ausgegeben.
