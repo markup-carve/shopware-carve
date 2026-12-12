@@ -48,6 +48,17 @@ class CarveSetupTest extends TestCase
         );
     }
 
+    public function testNestedHtmlHookReceivesPerCallUrlPolicy(): void
+    {
+        $setup = new CarveSetup();
+        $setup->on('div', 'box', static fn (CarveHookCall $call): string => '<section>' . $call->childrenHtml() . '</section>');
+
+        self::assertStringContainsString(
+            '<a href="">Guide</a>',
+            $setup->render("::: box\n[Guide](https://example.com)\n:::", ['urlPolicy' => ['deny' => ['https']]]),
+        );
+    }
+
     public function testHookArgumentsKeepNestedTextSymbolsAndMathOnce(): void
     {
         $setup = new CarveSetup();

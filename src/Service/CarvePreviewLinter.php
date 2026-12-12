@@ -77,11 +77,17 @@ class CarvePreviewLinter
             }
         }
         $warnings = [];
+        $seen = [];
         foreach ((new NodeWalker($setup->parse($source)))->walk() as $node) {
             if (!$node instanceof Link || $node->href === null || !str_starts_with($node->href, '#') || !isset($hrefs[$node->href]) || $node->pos === null) {
                 continue;
             }
             $href = $node->href;
+            $location = $node->pos->startOffset . ':' . $node->pos->endOffset . ':' . $href;
+            if (isset($seen[$location])) {
+                continue;
+            }
+            $seen[$location] = true;
             $fragment = explode(':~:', substr($href, 1), 2)[0];
             $decoded = rawurldecode($fragment);
             if ($fragment === '' || strtolower($decoded) === 'top' || isset($ids[$fragment]) || isset($ids[$decoded])) {

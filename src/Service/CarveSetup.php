@@ -73,6 +73,8 @@ class CarveSetup
      */
     private ?array $built = null;
 
+    private ?Options $activeRenderOptions = null;
+
     /**
      * @param array<string, mixed> $options carve-php 0.2 options other than `extensions`.
      */
@@ -238,7 +240,14 @@ class CarveSetup
      */
     public function renderWithDiagnostics(Document|string $input, array $extra = []): RenderResult
     {
-        $result = Carve::renderWithDocumentTransforms($input, $this->transforms, $this->options($extra));
+        $options = $this->options($extra);
+        $previousOptions = $this->activeRenderOptions;
+        $this->activeRenderOptions = $options;
+        try {
+            $result = Carve::renderWithDocumentTransforms($input, $this->transforms, $options);
+        } finally {
+            $this->activeRenderOptions = $previousOptions;
+        }
         $html = $result->html;
         foreach ($this->postProcessors as $processor) {
             $html = $processor($html);
@@ -318,7 +327,7 @@ class CarveSetup
      */
     private function renderHook(TypedNode $node, RenderHost $host, string $form, string $name, array $hooks): OutputNode
     {
-        $call = new CarveHookCall($form, $name, $node, $host, $this->options());
+        $call = new CarveHookCall($form, $name, $node, $host, $this->activeRenderOptions ?? $this->options());
         foreach ($hooks as $hook) {
             $html = $hook($call);
             if ($html !== null) {

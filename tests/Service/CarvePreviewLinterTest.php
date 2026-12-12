@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MarkupCarve\Shopware\Tests\Service;
 
+use MarkupCarve\Shopware\Service\CarveHostExtensions;
 use MarkupCarve\Shopware\Service\CarvePreviewLinter;
 use MarkupCarve\Shopware\Service\CarveSetup;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -48,6 +49,16 @@ class CarvePreviewLinterTest extends TestCase
         self::assertSame(1, $warning->line);
         self::assertSame(3, $warning->column);
         self::assertSame('[go](#missing)', substr($source, $warning->start, $warning->end - $warning->start));
+    }
+
+    public function testClaimedDivReportsItsLinkOnce(): void
+    {
+        $source = "::: details\n[go](#missing)\n:::";
+        $setup = new CarveSetup();
+        (new CarveHostExtensions())->register($setup);
+        $warnings = (new CarvePreviewLinter())->lint($source, $setup, $setup->render($source));
+
+        self::assertSame(1, count(array_filter($warnings, static fn ($warning): bool => $warning->rule === 'broken-fragment-link')));
     }
 
     public function testThePreviewRunsEveryDocumentLinterRule(): void
