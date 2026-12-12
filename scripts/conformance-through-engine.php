@@ -104,9 +104,11 @@ foreach ($examples as $example) {
         $tagUrl = is_array($social) ? ($social['tagUrl'] ?? null) : null;
         $allow = is_array($policy) ? ($policy['allow'] ?? null) : null;
         $deny = is_array($policy) ? ($policy['deny'] ?? null) : null;
-        if (($headingId !== null && !is_string($headingId)) || ($mentionUrl !== null && !is_string($mentionUrl))
+        if (
+            ($headingId !== null && !is_string($headingId)) || ($mentionUrl !== null && !is_string($mentionUrl))
             || ($tagUrl !== null && !is_string($tagUrl)) || ($allow !== null && !is_array($allow))
-            || ($deny !== null && !is_array($deny))) {
+            || ($deny !== null && !is_array($deny))
+        ) {
             throw new InvalidArgumentException('Malformed conformance options.');
         }
         $readScheme = static function ($scheme): string {
