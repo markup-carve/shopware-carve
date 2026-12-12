@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MarkupCarve\Shopware\Service;
 
 use Closure;
+use MarkupCarve\Carve\Ast\Node\Document;
 use MarkupCarve\Carve\Attrs;
 use MarkupCarve\Carve\Carve;
 use MarkupCarve\Carve\Extension\Claim;
@@ -12,6 +13,9 @@ use MarkupCarve\Carve\Extension\DocumentTransform;
 use MarkupCarve\Carve\Extension\ExtensionDefinition;
 use MarkupCarve\Carve\Extension\RenderHost;
 use MarkupCarve\Carve\Node;
+use MarkupCarve\Carve\Option\Includes;
+use MarkupCarve\Carve\Option\RenderProfile;
+use MarkupCarve\Carve\Options;
 use MarkupCarve\Carve\RenderResult;
 
 /**
@@ -110,49 +114,56 @@ class CarveSetup
 
     /**
      * @param array<string, mixed> $extra
-     *
-     * @return array<string, mixed>
      */
-    public function options(array $extra = []): array
+    public function options(array $extra = []): Options
     {
-        return ['extensions' => $this->extensions()] + $extra + $this->options;
+        $values = $extra + $this->options;
+
+        return new Options(
+            extensions: array_values($this->extensions()),
+            profile: RenderProfile::from((string)($values['profile'] ?? 'full')),
+            rawHtml: (bool)($values['rawHtml'] ?? false),
+            symbols: $values['symbols'] ?? [],
+            includes: isset($values['includes']) ? new Includes($values['includes']) : null,
+        );
     }
 
     /**
      * Options for a call that only parses (parse, lint, format): render options are refused there.
      *
      * @param array<string, mixed> $extra
-     *
-     * @return array<string, mixed>
      */
-    public function parseOptions(array $extra = []): array
+    public function parseOptions(array $extra = []): Options
     {
-        return ['extensions' => $this->extensions()] + $extra;
+        return new Options(
+            extensions: array_values($this->extensions()),
+            includes: isset($extra['includes']) ? new Includes($extra['includes']) : null,
+        );
     }
 
     /**
      * @param string $source
      * @param array<string, mixed> $extra
      */
-    public function parse(string $source, array $extra = []): Node
+    public function parse(string $source, array $extra = []): Document
     {
         return Carve::parse($source, $this->parseOptions($extra));
     }
 
     /**
-     * @param \MarkupCarve\Carve\Node|string $input
+     * @param \MarkupCarve\Carve\Ast\Node\Document|string $input
      * @param array<string, mixed> $extra
      */
-    public function render(Node|string $input, array $extra = []): string
+    public function render(Document|string $input, array $extra = []): string
     {
         return $this->renderWithDiagnostics($input, $extra)->html;
     }
 
     /**
-     * @param \MarkupCarve\Carve\Node|string $input
+     * @param \MarkupCarve\Carve\Ast\Node\Document|string $input
      * @param array<string, mixed> $extra
      */
-    public function renderWithDiagnostics(Node|string $input, array $extra = []): RenderResult
+    public function renderWithDiagnostics(Document|string $input, array $extra = []): RenderResult
     {
         $result = Carve::renderWithDocumentTransforms($input, $this->transforms, $this->options($extra));
         $html = $result->html;
@@ -160,7 +171,7 @@ class CarveSetup
             $html = $processor($html);
         }
 
-        return new RenderResult($html, $result->diagnostics);
+        return new RenderResult($html, $result->diagnostics, $result->suppressedDiagnostics);
     }
 
     /**
