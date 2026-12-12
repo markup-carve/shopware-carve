@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace MarkupCarve\Shopware\Service;
 
+use MarkupCarve\Carve\CarveOptionError;
 use MarkupCarve\Carve\Include\FileResolver;
 use MarkupCarve\Carve\Include\IncludeResolver;
-use MarkupCarve\Carve\OptionError;
 use RuntimeException;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
@@ -115,7 +115,7 @@ class CarveIncludeGate
         // the only thing added.
         try {
             $this->resolver = FileResolver::forRoot($configured);
-        } catch (OptionError $exception) {
+        } catch (CarveOptionError $exception) {
             throw new RuntimeException(self::CONFIG_KEY . ': ' . $exception->getMessage(), 0, $exception);
         }
         $this->root = rtrim((string)realpath($configured), DIRECTORY_SEPARATOR);
