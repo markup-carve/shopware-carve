@@ -12,6 +12,7 @@ use MarkupCarve\Carve\Ast\Node\BlockExtension;
 use MarkupCarve\Carve\Ast\Node\Code;
 use MarkupCarve\Carve\Ast\Node\Comment;
 use MarkupCarve\Carve\Ast\Node\CriticComment;
+use MarkupCarve\Carve\Ast\Node\Div;
 use MarkupCarve\Carve\Ast\Node\FootnoteRef;
 use MarkupCarve\Carve\Ast\Node\HardBreak;
 use MarkupCarve\Carve\Ast\Node\Image;
@@ -94,7 +95,7 @@ final class CarveTree
         ) {
             return '';
         }
-        $children = $node instanceof InlineExtension || $node instanceof BlockExtension
+        $children = $node instanceof Div || $node instanceof InlineExtension || $node instanceof BlockExtension
             ? $node->children : self::kids($node);
         $text = '';
         foreach ($children as $kid) {

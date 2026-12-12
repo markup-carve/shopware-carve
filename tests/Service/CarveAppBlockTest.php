@@ -56,6 +56,18 @@ class CarveAppBlockTest extends TestCase
         self::assertStringContainsString('Unchanged', $html);
     }
 
+    public function testUnhandledBlockRendersChildrenInTheParentContext(): void
+    {
+        $events = $this->createStub(EventDispatcherInterface::class);
+        $events->method('dispatch')->willReturnArgument(0);
+        $converter = new CarveSetup();
+        $this->commerce($events)->register($converter, $this->createStub(SalesChannelContext::class));
+        $html = $converter->render("# Hello\n\n{name=\"inventory.stock\"}\n::: app-block\n# Hello\n:::");
+
+        self::assertSame(1, substr_count($html, 'id="Hello"'));
+        self::assertSame(1, substr_count($html, 'id="Hello-2"'));
+    }
+
     private function commerce(EventDispatcherInterface $events): CarveCommerce
     {
         return new CarveCommerce(

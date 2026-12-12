@@ -15,6 +15,7 @@ use MarkupCarve\Carve\Ast\Value\DocumentExtensionsItem;
 use MarkupCarve\Carve\Ast\Value\JsonValue;
 use MarkupCarve\Carve\Extension\DocumentTransform;
 use MarkupCarve\Carve\Extension\ExtensionDefinition;
+use MarkupCarve\Carve\Extension\Output\OutputNode;
 use MarkupCarve\Carve\Extension\Output\Raw;
 use MarkupCarve\Carve\Extension\View\ViewRewrite;
 use MarkupCarve\Shopware\Event\CarveAppBlockEvent;
@@ -291,7 +292,7 @@ class CarveCommerce implements ResetInterface
 
             return $view->withExtensions($declared);
         }));
-        $setup->on('div', 'app-block', function (CarveHookCall $call) use ($context): ?string {
+        $setup->on('div', 'app-block', function (CarveHookCall $call) use ($context): OutputNode|string|null {
             $name = $call->attribute('name') ?? '';
             if (preg_match('/^[A-Za-z][A-Za-z0-9._-]{0,63}$/D', $name) !== 1) {
                 return null;
@@ -299,7 +300,7 @@ class CarveCommerce implements ResetInterface
             $block = new CarveAppBlockEvent($name, $call->childrenHtml(), $context);
             $this->cacheTags->dispatch($block);
 
-            return $block->getHtml();
+            return $block->getHtml() ?? $call->childrenOutput();
         });
         foreach (['specs', 'product-card'] as $kind) {
             $setup->on('div', $kind, function (CarveHookCall $call) use ($context, $kind): string {
