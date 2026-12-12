@@ -1,3 +1,7 @@
+# 0.2.1
+- Requires carve-php 0.2.1 and works with its typed API.
+- `<=>` stays text, and the six new long-arrow spellings such as `-->` and `<==>` render as arrows.
+
 # 0.2.0
 - Requires carve-php 0.2. Stored Carve follows the 0.2 syntax: run the 0.2 upgrade tool on existing content before updating.
 - HTML output follows Carve 0.2, for example admonitions render as <aside>.
