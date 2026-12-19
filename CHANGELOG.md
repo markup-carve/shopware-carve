@@ -5,6 +5,15 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-19
+
+### Improvements
+
+- New `lintRules` setting turns lint rules on or off for the editor preview, lint on save and `carve:lint`, one `rule-id = on|off` per line. carve-php 0.2.3 makes eight style rules opt-in, so content that used to fail `lintOnSave` on a style finding now saves unless that rule is turned on (#134).
+- Require carve-php 0.2.3 (#134).
+
+**Full Changelog**: https://github.com/markup-carve/shopware-carve/compare/0.2.1...0.2.2
+
 ## [0.2.1] - 2026-12-12
 
 ### Fixes

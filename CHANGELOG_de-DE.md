@@ -1,3 +1,7 @@
+# 0.2.2
+- Erfordert carve-php 0.2.3. Acht Stil-Lint-Regeln sind jetzt standardmäßig aus, daher lehnt das Prüfen beim Speichern weniger Speichervorgänge ab.
+- Neue Einstellung „Carve-Lint-Regeln“ schaltet eine Lint-Regel für Vorschau, Prüfen beim Speichern und carve:lint ein oder aus, eine Zeile regel-id = on oder regel-id = off pro Regel.
+
 # 0.2.1
 - Erfordert carve-php 0.2.1 und arbeitet mit dessen typisierter API.
 - `<=>` bleibt Text, und die sechs neuen langen Pfeile wie `-->` und `<==>` werden als Pfeile dargestellt.
