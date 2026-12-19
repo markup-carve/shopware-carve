@@ -75,6 +75,28 @@ class CarveLintCommandTest extends TestCase
         self::assertSame(Command::INVALID, (new CommandTester(new CarveLintCommand($this->renderer(), $this->createStub(CarveStoredSources::class))))->execute(['--include-root' => sys_get_temp_dir()]));
     }
 
+    public function testConfiguredLintRulesReachIncludedFilesAndBadLinesAreReported(): void
+    {
+        $root = sys_get_temp_dir() . '/carve-lint-rules-' . bin2hex(random_bytes(4));
+        mkdir($root);
+        file_put_contents($root . '/main.crv', "{{ part.crv }}\n");
+        file_put_contents($root . '/part.crv', "= One\n\n# Two\n");
+        $config = $this->createStub(SystemConfigService::class);
+        $config->method('get')->willReturnCallback(
+            static fn (string $key): ?string => $key === 'ShopwareCarve.config.lintRules' ? "heading-marker-mixed = on\nno-such-rule = on\n</info>" : null,
+        );
+        $tester = new CommandTester(new CarveLintCommand(new CarveRenderer($config), $this->createStub(CarveStoredSources::class)));
+        $status = $tester->execute(['paths' => [$root . '/main.crv'], '--include-root' => $root]);
+        unlink($root . '/main.crv');
+        unlink($root . '/part.crv');
+        rmdir($root);
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertStringContainsString('heading-marker-mixed', $tester->getDisplay());
+        self::assertStringContainsString('Skipped lintRules line "no-such-rule = on"', $tester->getDisplay());
+        self::assertStringContainsString('Skipped lintRules line "</info>"', $tester->getDisplay());
+    }
+
     public function testAnUnknownEntityIsRefused(): void
     {
         $tester = new CommandTester(new CarveLintCommand($this->renderer(), $this->createStub(CarveStoredSources::class)));

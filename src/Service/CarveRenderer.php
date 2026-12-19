@@ -42,6 +42,11 @@ class CarveRenderer
         return (new CarvePreviewLinter())->lint($source, $setup, $html ?? $setup->render($source), $referenceChecks);
     }
 
+    public function lintRules(): CarveLintRules
+    {
+        return $this->factory->lintRules();
+    }
+
     public function toHtml(?string $source, ?string $salesChannelId = null, ?string $locale = null, ?string $namespace = null): string
     {
         if ($source === null || trim($source) === '') {

@@ -10,6 +10,7 @@ use DOMXPath;
 use MarkupCarve\Carve\Ast\Node\Link;
 use MarkupCarve\Carve\Ast\NodeWalker;
 use MarkupCarve\Carve\Carve;
+use MarkupCarve\Carve\Option\RuleState;
 
 class CarvePreviewLinter
 {
@@ -30,14 +31,17 @@ class CarvePreviewLinter
     public function lint(string $source, CarveSetup $setup, string $html, bool $referenceChecks = true): array
     {
         $warnings = [];
-        foreach (Carve::lint($source, $setup->parseOptions()) as $diagnostic) {
+        foreach (Carve::lint($source, $setup->lintOptions()) as $diagnostic) {
             // The preview checks fragments against its own rendered ids below.
             if ($diagnostic->code->value === 'broken-fragment-link' || (!$referenceChecks && in_array($diagnostic->code->value, self::REFERENCE_RULES, true))) {
                 continue;
             }
             $warnings[] = CarveLintWarning::fromDiagnostic($diagnostic, $source);
         }
-        array_push($warnings, ...$this->fragmentWarnings($source, $setup, $html));
+        $rules = $setup->option('rules');
+        if (!is_array($rules) || ($rules['broken-fragment-link'] ?? null) !== RuleState::Off) {
+            array_push($warnings, ...$this->fragmentWarnings($source, $setup, $html));
+        }
         usort($warnings, static fn (CarveLintWarning $a, CarveLintWarning $b): int => [$a->line, $a->column] <=> [$b->line, $b->column]);
 
         return $warnings;

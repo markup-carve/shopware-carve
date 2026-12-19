@@ -127,8 +127,9 @@ For product references inside the manufacturer copy, use `|carve_ctx(context)` i
 
 CMS slots and plugin custom fields use the shared `carve-editor` component.
 Preview HTML comes from the PHP renderer, with diagnostics and include dependency
-metadata. The diagnostics are every rule of carve-php's `DocumentLinter`, with
-the enabled extensions passed in, plus a fragment-link check against the
+metadata. The diagnostics are carve-php's lint rules that are on (the defaults
+plus the `lintRules` setting, see Surface 13), with the enabled extensions
+passed in, plus a fragment-link check against the
 rendered preview. When included files resolve, reference findings are dropped,
 since the included content can define those targets. Select a sales channel for product resolution and guest pricing.
 Requests are debounced and older responses cannot replace newer results.
@@ -303,6 +304,37 @@ save until the source is rewritten as `***` or `|={>}`.
 Layout overrides stored on products and categories (`slotConfig`) are not
 checked.
 
+### 13 - Lint rules
+
+Since carve-php 0.2.3 the style rules are opt-in: `block-opener-overindented`,
+`fence-closer-indented`, `figure-group-single-panel`, `heading-marker-mixed`,
+`list-item-block-overindented`, `plus-attach`, `slash-emphasis-across-lines`
+and `table-column-arity` no longer report unless you turn them on. The
+`lintRules` setting turns a rule on or off for the editor preview, lint on save
+and `carve:lint`, one `rule-id = on` or `rule-id = off` per line. Lines that
+start with `#` are comments. The setting is read from the global plugin
+configuration (All Sales Channels), so the preview, the save check and the
+console report the same findings.
+
+```text
+# style checks this shop wants
+heading-marker-mixed = on
+table-column-arity = on
+# links to reference definitions kept for later
+unused-link-reference-definition = off
+```
+
+With that setting, a source that mixes `= One` and `# Two` headings reports
+`heading-marker-mixed` in the preview, and `lintOnSave` rejects it. A line with
+an unknown rule id, a state other than `on` or `off`, or a `platform-*` rule
+turned on (those also need a platform option the plugin does not set) is
+skipped; `carve:lint`
+prints a `Skipped lintRules line` notice for it. Set it from the console with:
+
+```bash
+bin/console system:config:set ShopwareCarve.config.lintRules "heading-marker-mixed = on"
+```
+
 ---
 
 ## Using `|carve` in your own templates
@@ -434,6 +466,7 @@ Access the plugin settings via Admin - Extensions - My extensions - Carve - Conf
 | `ShopwareCarve.config.enableReviewAggregates` | `false` | Resolve published review counts and ratings for up to 12 products per document. Used by `:rating[SKU]` and `:reviews-summary[SKU]`. |
 | `ShopwareCarve.config.includeRoot` | empty | Absolute containment root for file includes. Empty keeps every directive literal. See File includes below. |
 | `ShopwareCarve.config.lintOnSave` | `false` | Reject admin and API saves whose Carve source has lint findings. See Surface 12. |
+| `ShopwareCarve.config.lintRules` | empty | Turn lint rules on or off, one `rule-id = on` or `rule-id = off` per line. See Surface 13. |
 
 ### File includes
 

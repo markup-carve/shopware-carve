@@ -34,6 +34,7 @@ class CarveConverterFactory
             'rawHtml' => !$ugc && $this->bool('allowRawHtml', $salesChannelId),
             'symbols' => $ugc ? [] : $this->symbols($salesChannelId),
             'profile' => in_array($profile, ['full', 'article', 'comment', 'minimal'], true) ? $profile : 'full',
+            'rules' => $this->lintRules()->states,
         ]);
         $extensions = new CarveHostExtensions();
         $extensions->register($setup);
@@ -61,6 +62,14 @@ class CarveConverterFactory
         }
 
         return $setup;
+    }
+
+    /**
+     * Read globally: the save guard and carve:lint have no sales channel, and must enforce what the preview shows.
+     */
+    public function lintRules(): CarveLintRules
+    {
+        return CarveLintRules::fromConfig($this->get('lintRules'));
     }
 
     public function get(string $name, ?string $salesChannelId = null): mixed

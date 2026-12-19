@@ -14,6 +14,7 @@ use MarkupCarve\Shopware\Service\CarveRenderer;
 use MarkupCarve\Shopware\Service\CarveStoredSources;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -62,13 +63,17 @@ class CarveLintCommand extends Command
             $includeRoot = $real;
         }
 
+        $rules = $this->renderer->lintRules();
+        foreach ($rules->invalid as $line) {
+            $output->writeln(sprintf('<comment>Skipped lintRules line "%s": expected "rule-id = on" or "rule-id = off" with a known rule; platform-* rules can only be turned off.</comment>', OutputFormatter::escape($line)));
+        }
         $failed = false;
         $rows = [];
         $checked = 0;
         foreach ($this->inputs($paths, $entities, $failed, $output) as $location => $source) {
             $checked++;
             $warnings = $resolver === null ? $this->renderer->lint($source)
-                : $this->lintWithIncludes($source, $resolver, $includeRoot, realpath($location) ?: $location);
+                : $this->lintWithIncludes($source, $resolver, $includeRoot, realpath($location) ?: $location, $rules->states);
             foreach ($warnings as $warning) {
                 $at = ($warning->file ?? $location) . ':' . $warning->line . ':' . $warning->column;
                 // A file both linted and included by another one would report twice.
@@ -91,9 +96,15 @@ class CarveLintCommand extends Command
     /**
      * Lints a file and the files it includes; a finding in an included file names that file.
      *
+     * @param string $source
+     * @param \MarkupCarve\Carve\Include\IncludeResolver $resolver
+     * @param string $root
+     * @param string $path
+     * @param array<string, \MarkupCarve\Carve\Option\RuleState> $rules
+     *
      * @return list<\MarkupCarve\Shopware\Service\CarveLintWarning>
      */
-    private function lintWithIncludes(string $source, IncludeResolver $resolver, string $root, string $path): array
+    private function lintWithIncludes(string $source, IncludeResolver $resolver, string $root, string $path, array $rules): array
     {
         $prefix = rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
         $includes = ['resolver' => $resolver];
@@ -101,7 +112,7 @@ class CarveLintCommand extends Command
             $includes['file'] = str_replace(DIRECTORY_SEPARATOR, '/', substr($path, strlen($prefix)));
         }
         $warnings = [];
-        foreach (Carve::lint($source, new Options(includes: new Includes($resolver, $includes['file'] ?? null))) as $diagnostic) {
+        foreach (Carve::lint($source, new Options(includes: new Includes($resolver, $includes['file'] ?? null), rules: $rules)) as $diagnostic) {
             $file = $diagnostic->file;
             if ($file === null || $file === ($includes['file'] ?? null)) {
                 $warnings[] = CarveLintWarning::fromDiagnostic($diagnostic, $source, null);
