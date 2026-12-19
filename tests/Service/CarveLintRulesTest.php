@@ -21,10 +21,10 @@ class CarveLintRulesTest extends TestCase
 
     public function testLinesBecomeRuleStatesAndBadLinesAreNamed(): void
     {
-        $rules = CarveLintRules::fromConfig("heading-marker-mixed = on\r\n\n# a comment\nbroken-fragment-link=OFF\nno-such-rule = on\ntable-column-arity = maybe\nplus-attach\n");
+        $rules = CarveLintRules::fromConfig("heading-marker-mixed = on\r\n\n# a comment\nbroken-fragment-link=OFF\nno-such-rule = on\ntable-column-arity = maybe\nplus-attach\nplatform-mention-token = on\nplatform-issue-reference = off\n");
 
-        self::assertSame(['heading-marker-mixed' => RuleState::On, 'broken-fragment-link' => RuleState::Off], $rules->states);
-        self::assertSame(['no-such-rule = on', 'table-column-arity = maybe', 'plus-attach'], $rules->invalid);
+        self::assertSame(['heading-marker-mixed' => RuleState::On, 'broken-fragment-link' => RuleState::Off, 'platform-issue-reference' => RuleState::Off], $rules->states);
+        self::assertSame(['no-such-rule = on', 'table-column-arity = maybe', 'plus-attach', 'platform-mention-token = on'], $rules->invalid);
     }
 
     public function testUnsetConfigKeepsTheEngineDefaults(): void
@@ -52,7 +52,7 @@ class CarveLintRulesTest extends TestCase
         self::assertNotContains('unused-link-reference-definition', $this->lintedRules('unused-link-reference-definition = off', $source));
     }
 
-    public function testRulesAreReadPerSalesChannel(): void
+    public function testOnlyTheGlobalValueIsRead(): void
     {
         $config = $this->createStub(SystemConfigService::class);
         $config->method('get')->willReturnCallback(
@@ -60,8 +60,14 @@ class CarveLintRulesTest extends TestCase
         );
         $renderer = new CarveRenderer($config);
 
-        self::assertContains('heading-marker-mixed', array_column($renderer->lint(self::MIXED_HEADINGS, 'docs'), 'rule'));
-        self::assertNotContains('heading-marker-mixed', array_column($renderer->lint(self::MIXED_HEADINGS, 'shop'), 'rule'));
+        self::assertNotContains('heading-marker-mixed', array_column($renderer->lint(self::MIXED_HEADINGS, 'docs'), 'rule'));
+        self::assertSame([], $renderer->lintRules()->states);
+    }
+
+    public function testFragmentRuleOffAlsoSilencesThePreviewCheck(): void
+    {
+        self::assertContains('broken-fragment-link', $this->lintedRules(null, "[go](#missing)\n"));
+        self::assertNotContains('broken-fragment-link', $this->lintedRules('broken-fragment-link = off', "[go](#missing)\n"));
     }
 
     /**

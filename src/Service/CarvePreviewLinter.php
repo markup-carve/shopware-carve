@@ -10,6 +10,7 @@ use DOMXPath;
 use MarkupCarve\Carve\Ast\Node\Link;
 use MarkupCarve\Carve\Ast\NodeWalker;
 use MarkupCarve\Carve\Carve;
+use MarkupCarve\Carve\Option\RuleState;
 
 class CarvePreviewLinter
 {
@@ -37,7 +38,10 @@ class CarvePreviewLinter
             }
             $warnings[] = CarveLintWarning::fromDiagnostic($diagnostic, $source);
         }
-        array_push($warnings, ...$this->fragmentWarnings($source, $setup, $html));
+        $rules = $setup->option('rules');
+        if (!is_array($rules) || ($rules['broken-fragment-link'] ?? null) !== RuleState::Off) {
+            array_push($warnings, ...$this->fragmentWarnings($source, $setup, $html));
+        }
         usort($warnings, static fn (CarveLintWarning $a, CarveLintWarning $b): int => [$a->line, $a->column] <=> [$b->line, $b->column]);
 
         return $warnings;

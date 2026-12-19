@@ -312,7 +312,9 @@ Since carve-php 0.2.3 the style rules are opt-in: `block-opener-overindented`,
 and `table-column-arity` no longer report unless you turn them on. The
 `lintRules` setting turns a rule on or off for the editor preview, lint on save
 and `carve:lint`, one `rule-id = on` or `rule-id = off` per line. Lines that
-start with `#` are comments. It can differ per sales channel.
+start with `#` are comments. The setting is read from the global plugin
+configuration (All Sales Channels), so the preview, the save check and the
+console report the same findings.
 
 ```text
 # style checks this shop wants
@@ -324,7 +326,9 @@ unused-link-reference-definition = off
 
 With that setting, a source that mixes `= One` and `# Two` headings reports
 `heading-marker-mixed` in the preview, and `lintOnSave` rejects it. A line with
-an unknown rule id or a state other than `on` or `off` is skipped; `carve:lint`
+an unknown rule id, a state other than `on` or `off`, or a `platform-*` rule
+turned on (those also need a platform option the plugin does not set) is
+skipped; `carve:lint`
 prints a `Skipped lintRules line` notice for it. Set it from the console with:
 
 ```bash

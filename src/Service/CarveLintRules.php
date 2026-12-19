@@ -14,7 +14,7 @@ final readonly class CarveLintRules
 {
     /**
      * @param array<string, \MarkupCarve\Carve\Option\RuleState> $states
-     * @param list<string> $invalid Lines that name no lint rule or no on/off state; they are skipped.
+     * @param list<string> $invalid Lines that name no lint rule, no on/off state, or turn a platform rule on; they are skipped.
      */
     public function __construct(public array $states = [], public array $invalid = [])
     {
@@ -32,7 +32,8 @@ final readonly class CarveLintRules
             $parts = array_map('trim', explode('=', $line, 2));
             $rule = LintRule::tryFrom($parts[0]);
             $state = RuleState::tryFrom(strtolower($parts[1] ?? ''));
-            if ($rule === null || $state === null) {
+            // Platform rules also need a `platforms` option that Shopware never sets, so `on` would do nothing.
+            if ($rule === null || $state === null || ($state === RuleState::On && str_starts_with($rule->value, 'platform-'))) {
                 $invalid[] = $line;
 
                 continue;

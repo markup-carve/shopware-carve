@@ -14,6 +14,7 @@ use MarkupCarve\Shopware\Service\CarveRenderer;
 use MarkupCarve\Shopware\Service\CarveStoredSources;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -64,7 +65,7 @@ class CarveLintCommand extends Command
 
         $rules = $this->renderer->lintRules();
         foreach ($rules->invalid as $line) {
-            $output->writeln(sprintf('<comment>Skipped lintRules line "%s": expected "rule-id = on" or "rule-id = off" with a known rule.</comment>', $line));
+            $output->writeln(sprintf('<comment>Skipped lintRules line "%s": expected "rule-id = on" or "rule-id = off" with a known rule.</comment>', OutputFormatter::escape($line)));
         }
         $failed = false;
         $rows = [];

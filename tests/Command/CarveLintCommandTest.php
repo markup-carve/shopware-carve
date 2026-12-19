@@ -83,7 +83,7 @@ class CarveLintCommandTest extends TestCase
         file_put_contents($root . '/part.crv', "= One\n\n# Two\n");
         $config = $this->createStub(SystemConfigService::class);
         $config->method('get')->willReturnCallback(
-            static fn (string $key): ?string => $key === 'ShopwareCarve.config.lintRules' ? "heading-marker-mixed = on\nno-such-rule = on" : null,
+            static fn (string $key): ?string => $key === 'ShopwareCarve.config.lintRules' ? "heading-marker-mixed = on\nno-such-rule = on\n</info>" : null,
         );
         $tester = new CommandTester(new CarveLintCommand(new CarveRenderer($config), $this->createStub(CarveStoredSources::class)));
         $status = $tester->execute(['paths' => [$root . '/main.crv'], '--include-root' => $root]);
@@ -94,6 +94,7 @@ class CarveLintCommandTest extends TestCase
         self::assertSame(Command::FAILURE, $status);
         self::assertStringContainsString('heading-marker-mixed', $tester->getDisplay());
         self::assertStringContainsString('Skipped lintRules line "no-such-rule = on"', $tester->getDisplay());
+        self::assertStringContainsString('Skipped lintRules line "</info>"', $tester->getDisplay());
     }
 
     public function testAnUnknownEntityIsRefused(): void
