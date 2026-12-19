@@ -260,6 +260,14 @@
             <helpText lang="de-DE">Wenn aktiviert, schlägt das Speichern eines Carve-Felds an Produkt, Kategorie oder Hersteller oder eines statischen Carve-CMS-Elements fehl, solange die Quelle Lint-Befunde hat (die Diagnosen der Live-Vorschau, außer Fragment-Links). Systemschreibvorgänge wie Migrationen und carve:convert werden nicht geprüft. Standardmäßig deaktiviert. carve:lint listet Befunde in bereits gespeicherten Inhalten.</helpText>
         </input-field>
 
+        <input-field type="textarea">
+            <name>lintRules</name>
+            <label>Carve lint rules</label>
+            <label lang="de-DE">Carve-Lint-Regeln</label>
+            <helpText>One rule-id = on or rule-id = off per line, for example heading-marker-mixed = on. Turns an opt-in style rule on or a default rule off for the editor preview, lint on save and carve:lint. Empty keeps the carve-php defaults. Lines with an unknown rule or another state are skipped; carve:lint names them.</helpText>
+            <helpText lang="de-DE">Eine Zeile regel-id = on oder regel-id = off pro Regel, zum Beispiel heading-marker-mixed = on. Schaltet eine optionale Stilregel ein oder eine Standardregel aus, für die Editor-Vorschau, das Prüfen beim Speichern und carve:lint. Leer übernimmt die Vorgaben von carve-php. Zeilen mit unbekannter Regel oder anderem Zustand werden übersprungen; carve:lint nennt sie.</helpText>
+        </input-field>
+
         <input-field type="bool">
             <name>externalLinksNofollow</name><label>Add nofollow to external links</label>
             <label lang="de-DE">Externe Links mit nofollow markieren</label><defaultValue>true</defaultValue>

@@ -179,6 +179,24 @@ class CarveSetup
     }
 
     /**
+     * Parse options plus the configured lint rule states (`rules`), which only lint reads.
+     *
+     * @param array<string, mixed> $extra
+     */
+    public function lintOptions(array $extra = []): Options
+    {
+        $parse = $this->parseOptions($extra);
+        $rules = $extra['rules'] ?? $this->options['rules'] ?? [];
+
+        return new Options(
+            extensions: $parse->extensions,
+            headingIds: $parse->headingIds,
+            includes: $parse->includes,
+            rules: is_array($rules) ? $rules : [],
+        );
+    }
+
+    /**
      * @param \MarkupCarve\Carve\Include\IncludeResolver|\Closure|\MarkupCarve\Carve\Option\Includes|array<string, \MarkupCarve\Carve\Include\IncludeResolver|\Closure|string|int>|null $value
      *
      * @throws \InvalidArgumentException

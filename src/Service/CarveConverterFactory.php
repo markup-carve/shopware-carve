@@ -34,6 +34,7 @@ class CarveConverterFactory
             'rawHtml' => !$ugc && $this->bool('allowRawHtml', $salesChannelId),
             'symbols' => $ugc ? [] : $this->symbols($salesChannelId),
             'profile' => in_array($profile, ['full', 'article', 'comment', 'minimal'], true) ? $profile : 'full',
+            'rules' => $this->lintRules($salesChannelId)->states,
         ]);
         $extensions = new CarveHostExtensions();
         $extensions->register($setup);
@@ -61,6 +62,11 @@ class CarveConverterFactory
         }
 
         return $setup;
+    }
+
+    public function lintRules(?string $salesChannelId = null): CarveLintRules
+    {
+        return CarveLintRules::fromConfig($this->get('lintRules', $salesChannelId));
     }
 
     public function get(string $name, ?string $salesChannelId = null): mixed

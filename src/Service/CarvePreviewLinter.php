@@ -30,7 +30,7 @@ class CarvePreviewLinter
     public function lint(string $source, CarveSetup $setup, string $html, bool $referenceChecks = true): array
     {
         $warnings = [];
-        foreach (Carve::lint($source, $setup->parseOptions()) as $diagnostic) {
+        foreach (Carve::lint($source, $setup->lintOptions()) as $diagnostic) {
             // The preview checks fragments against its own rendered ids below.
             if ($diagnostic->code->value === 'broken-fragment-link' || (!$referenceChecks && in_array($diagnostic->code->value, self::REFERENCE_RULES, true))) {
                 continue;
