@@ -65,7 +65,7 @@ class CarveLintCommand extends Command
 
         $rules = $this->renderer->lintRules();
         foreach ($rules->invalid as $line) {
-            $output->writeln(sprintf('<comment>Skipped lintRules line "%s": expected "rule-id = on" or "rule-id = off" with a known rule.</comment>', OutputFormatter::escape($line)));
+            $output->writeln(sprintf('<comment>Skipped lintRules line "%s": expected "rule-id = on" or "rule-id = off" with a known rule; platform-* rules can only be turned off.</comment>', OutputFormatter::escape($line)));
         }
         $failed = false;
         $rows = [];
