@@ -197,7 +197,7 @@ class CarveCommerce implements ResetInterface
 
     private static function inlineText(InlineExtension $node): string
     {
-        $text = CarveTree::text($node);
+        $text = CarveTree::literal($node);
 
         return $text === '' ? ($node->source->body ?? '') : $text;
     }
@@ -207,7 +207,7 @@ class CarveCommerce implements ResetInterface
      */
     private static function typedGridSkus(Div $node): array
     {
-        $text = CarveTree::text($node);
+        $text = CarveTree::literal($node);
 
         return array_slice(array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', $text) ?: []))), 0, 24);
     }
@@ -226,7 +226,7 @@ class CarveCommerce implements ResetInterface
         $setup->on('inline', 'snippet', function (CarveHookCall $call): string {
             $this->cacheTags->dispatch(new AddCacheTagEvent('carve-snippets'));
 
-            return $this->escape($this->translator->trans($call->argument()));
+            return $this->escape($this->translator->trans($call->literalArgument()));
         });
         foreach (['vat-note', 'price-note'] as $type) {
             $setup->on('inline', $type, function (CarveHookCall $call) use ($context, $type): string {
@@ -328,7 +328,7 @@ class CarveCommerce implements ResetInterface
 
     private function productInline(CarveHookCall $call, string $type, SalesChannelContext $context): string
     {
-        $argument = $call->argument();
+        $argument = $call->literalArgument();
         $product = ($this->products[$context] ?? [])[$argument] ?? null;
         if ($product === null) {
             return $this->escape($argument);
@@ -382,7 +382,7 @@ class CarveCommerce implements ResetInterface
         if (!$only instanceof InlineExtension || $only->name !== 'product' || !CarveTree::hasClass($only, 'card')) {
             return null;
         }
-        $sku = trim(CarveTree::text($only));
+        $sku = trim(CarveTree::literal($only));
         $product = ($this->products[$context] ?? [])[$sku] ?? null;
         if ($product === null || !$product->getAvailable()) {
             return null;
@@ -547,7 +547,7 @@ class CarveCommerce implements ResetInterface
      */
     private function gridSkus(TypedNode $node): array
     {
-        return array_slice(array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', CarveTree::text($node)) ?: []))), 0, 24);
+        return array_slice(array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', CarveTree::literal($node)) ?: []))), 0, 24);
     }
 
     private function escape(string $text): string

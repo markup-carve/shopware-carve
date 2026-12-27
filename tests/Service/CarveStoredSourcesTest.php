@@ -48,14 +48,15 @@ class CarveStoredSourcesTest extends TestCase
     {
         $connection = $this->createStub(Connection::class);
         $connection->method('iterateAssociative')->willReturn(new ArrayIterator([
-            ['id' => 'a1', 'language' => 'bb', 'description' => '<p>A</p>', 'carve' => null],
-            ['id' => 'a2', 'language' => 'bb', 'description' => '<p>B</p>', 'carve' => 'null'],
-            ['id' => 'a3', 'language' => 'bb', 'description' => '<p>C</p>', 'carve' => 'Kept.'],
+            ['id' => 'a1', 'language' => 'bb', 'description' => '<p>A</p>', 'carve' => null, 'carve_type' => null],
+            ['id' => 'a2', 'language' => 'bb', 'description' => '<p>B</p>', 'carve' => 'null', 'carve_type' => 'NULL'],
+            ['id' => 'a3', 'language' => 'bb', 'description' => '<p>C</p>', 'carve' => 'Kept.', 'carve_type' => 'STRING'],
+            ['id' => 'a4', 'language' => 'bb', 'description' => '<p>D</p>', 'carve' => 'null', 'carve_type' => 'STRING'],
         ]));
 
         $rows = iterator_to_array((new CarveStoredSources($connection))->descriptions(['product']), false);
 
-        self::assertSame([null, null, 'Kept.'], array_column($rows, 'carve'));
+        self::assertSame([null, null, 'Kept.', 'null'], array_column($rows, 'carve'));
         self::assertSame('<p>A</p>', $rows[0]['source']->source);
     }
 

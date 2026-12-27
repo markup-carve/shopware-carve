@@ -12,6 +12,13 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class CarveIncludeCacheTest extends CarveIncludeTestCase
 {
+    public function testAPathTagIgnoresCurrentDirectorySegments(): void
+    {
+        $cache = new CarveIncludeCache($this->createStub(EventDispatcherInterface::class), new CarveIncludeGate($this->makeConfig($this->makeRoot())));
+
+        self::assertSame($cache->pathTag('en/missing.crv'), $cache->pathTag('./en//./missing.crv'));
+    }
+
     public function testMissingFilesAreTaggedForDeploymentInvalidation(): void
     {
         $root = $this->makeRoot();

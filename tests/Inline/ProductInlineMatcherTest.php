@@ -18,6 +18,20 @@ class ProductInlineMatcherTest extends TestCase
         return $converter->render($src);
     }
 
+    public function testTheSkuIsLookedUpAsTyped(): void
+    {
+        $setup = new CarveSetup();
+        $seen = [];
+        (new ProductInlineMatcher(static function (string $sku) use (&$seen): ?array {
+            $seen[] = $sku;
+
+            return null;
+        }))->register($setup);
+
+        self::assertStringContainsString('A--1...B', $setup->render(':product[A--1...B]'));
+        self::assertSame(['A--1...B'], $seen);
+    }
+
     public function testKnownSkuRendersLink(): void
     {
         $html = $this->convert(':product[ABC-1]', static fn (string $sku): ?array => $sku === 'ABC-1' ? ['name' => 'Steel Rope', 'url' => '/p/abc-1'] : null);

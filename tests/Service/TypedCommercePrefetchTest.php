@@ -69,7 +69,7 @@ final class TypedCommercePrefetchTest extends TestCase
                 self::assertCount(1, $filters);
                 $values = $filters[0]->getValue();
                 sort($values);
-                self::assertSame(['CARD', 'GRID', 'OTHER', 'SKU'], $values);
+                self::assertSame(['CARD', 'GRID--1', 'OTHER', 'SKU--1'], $values);
 
                 return new EntitySearchResult('product', 0, new SalesChannelProductCollection(), null, $criteria, $framework);
             },
@@ -83,8 +83,8 @@ final class TypedCommercePrefetchTest extends TestCase
             $this->createStub(EventDispatcherInterface::class),
         );
 
-        $source = ":product[SKU] :product[*SKU*] :rating[OTHER]\n\n{sku=\"CARD\"}\n::: product-card\n:::\n\n::: product-grid\nGRID\n:::";
+        $source = ":product[SKU--1] :product[*SKU--1*] :rating[OTHER]\n\n{sku=\"CARD\"}\n::: product-card\n:::\n\n::: product-grid\nGRID--1\n:::";
         $commerce->prepare(Carve::parse($source), $context);
-        $commerce->prepare(Carve::parse(':product[SKU]'), $context);
+        $commerce->prepare(Carve::parse(':product[SKU--1]'), $context);
     }
 }

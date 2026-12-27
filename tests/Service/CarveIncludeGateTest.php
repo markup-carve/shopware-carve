@@ -8,9 +8,43 @@ use MarkupCarve\Shopware\Service\CarveIncludeGate;
 use MarkupCarve\Shopware\Service\CarveIncludeResult;
 use RuntimeException;
 use Shopware\Core\Framework\Context;
+use Shopware\Core\System\SystemConfig\SystemConfigService;
 
 class CarveIncludeGateTest extends CarveIncludeTestCase
 {
+    public function testAChangedRootTakesEffectAndABadRootKeepsFailing(): void
+    {
+        $first = $this->makeRoot();
+        $second = $this->makeRoot();
+        $root = $first;
+        $config = $this->createStub(SystemConfigService::class);
+        $config->method('get')->willReturnCallback(static function () use (&$root): mixed {
+            return $root;
+        });
+        $gate = new CarveIncludeGate($config);
+
+        self::assertSame($first, $gate->root());
+        $resolver = $gate->resolver();
+        self::assertSame($resolver, $gate->resolver());
+        $root = $second;
+        self::assertSame($second, $gate->root());
+        self::assertNotSame($resolver, $gate->resolver());
+        $root = null;
+        self::assertNull($gate->root());
+        self::assertNull($gate->resolver());
+
+        $root = 'src';
+        $failures = 0;
+        for ($try = 0; $try < 2; $try++) {
+            try {
+                $gate->resolver();
+            } catch (RuntimeException) {
+                $failures++;
+            }
+        }
+        self::assertSame(2, $failures);
+    }
+
     public function testNoConfiguredRootLeavesInclusionOff(): void
     {
         $gate = new CarveIncludeGate($this->makeConfig(null));

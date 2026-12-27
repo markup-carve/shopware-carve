@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace MarkupCarve\Shopware\Command;
 
 use MarkupCarve\Carve\Carve;
-use MarkupCarve\Carve\Include\FileResolver;
-use MarkupCarve\Carve\Include\IncludeResolver;
-use MarkupCarve\Carve\Option\Includes;
 use MarkupCarve\Carve\Options;
+use MarkupCarve\Shopware\Service\CarveFileIncludes;
+use MarkupCarve\Shopware\Service\CarveLineIndex;
 use MarkupCarve\Shopware\Service\CarveLintWarning;
 use MarkupCarve\Shopware\Service\CarveRenderer;
 use MarkupCarve\Shopware\Service\CarveStoredSources;
@@ -49,8 +48,7 @@ class CarveLintCommand extends Command
             return Command::INVALID;
         }
 
-        $resolver = null;
-        $includeRoot = '';
+        $includeRoot = null;
         $root = $input->getOption('include-root');
         if (is_string($root) && $root !== '') {
             $real = realpath($root);
@@ -59,7 +57,6 @@ class CarveLintCommand extends Command
 
                 return Command::INVALID;
             }
-            $resolver = FileResolver::forRoot($real);
             $includeRoot = $real;
         }
 
@@ -72,8 +69,8 @@ class CarveLintCommand extends Command
         $checked = 0;
         foreach ($this->inputs($paths, $entities, $failed, $output) as $location => $source) {
             $checked++;
-            $warnings = $resolver === null ? $this->renderer->lint($source)
-                : $this->lintWithIncludes($source, $resolver, $includeRoot, realpath($location) ?: $location, $rules->states);
+            $warnings = $includeRoot === null ? $this->renderer->lint($source)
+                : $this->lintWithIncludes($source, $includeRoot, realpath($location) ?: $location, $rules->states);
             foreach ($warnings as $warning) {
                 $at = ($warning->file ?? $location) . ':' . $warning->line . ':' . $warning->column;
                 // A file both linted and included by another one would report twice.
@@ -97,30 +94,27 @@ class CarveLintCommand extends Command
      * Lints a file and the files it includes; a finding in an included file names that file.
      *
      * @param string $source
-     * @param \MarkupCarve\Carve\Include\IncludeResolver $resolver
      * @param string $root
      * @param string $path
      * @param array<string, \MarkupCarve\Carve\Option\RuleState> $rules
      *
      * @return list<\MarkupCarve\Shopware\Service\CarveLintWarning>
      */
-    private function lintWithIncludes(string $source, IncludeResolver $resolver, string $root, string $path, array $rules): array
+    private function lintWithIncludes(string $source, string $root, string $path, array $rules): array
     {
         $prefix = rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
-        $includes = ['resolver' => $resolver];
-        if (str_starts_with($path, $prefix)) {
-            $includes['file'] = str_replace(DIRECTORY_SEPARATOR, '/', substr($path, strlen($prefix)));
-        }
+        $includes = CarveFileIncludes::below($root, $path);
+        $indexes = ['' => new CarveLineIndex($source)];
         $warnings = [];
-        foreach (Carve::lint($source, new Options(includes: new Includes($resolver, $includes['file'] ?? null), rules: $rules)) as $diagnostic) {
+        foreach (Carve::lint($source, new Options(includes: $includes, rules: $rules)) as $diagnostic) {
             $file = $diagnostic->file;
-            if ($file === null || $file === ($includes['file'] ?? null)) {
-                $warnings[] = CarveLintWarning::fromDiagnostic($diagnostic, $source, null);
+            if ($file === null || $file === $includes->file) {
+                $warnings[] = CarveLintWarning::fromDiagnostic($diagnostic, $indexes[''], null);
 
                 continue;
             }
-            $text = is_file($prefix . $file) ? (string)file_get_contents($prefix . $file) : '';
-            $warnings[] = CarveLintWarning::fromDiagnostic($diagnostic, $text, $prefix . $file);
+            $indexes[$file] ??= new CarveLineIndex(is_file($prefix . $file) ? (string)file_get_contents($prefix . $file) : '');
+            $warnings[] = CarveLintWarning::fromDiagnostic($diagnostic, $indexes[$file], $prefix . $file);
         }
 
         return $warnings;

@@ -12,6 +12,17 @@ use PHPUnit\Framework\TestCase;
 
 class FragmentNamespaceTest extends TestCase
 {
+    public function testEncodedAndTextFragmentLinksFollowTheirHeading(): void
+    {
+        $prefix = 'carve-' . substr(hash('sha256', 'cms-a'), 0, 16) . '-';
+        $html = FragmentNamespace::apply((new CarveSetup())->render("= Café\n\n[Go](#Caf%C3%A9) [Text](#Caf%C3%A9:~:text=Hi) [Gone](#gone)\n"), 'cms-a');
+
+        self::assertStringContainsString('id="' . $prefix . 'Café"', $html);
+        self::assertStringContainsString('href="#' . $prefix . 'Caf%C3%A9"', $html);
+        self::assertStringContainsString('href="#' . $prefix . 'Caf%C3%A9:~:text=Hi"', $html);
+        self::assertStringContainsString('href="#gone"', $html);
+    }
+
     public function testFragmentsKeepTheirTabsAndFootnotesIndependent(): void
     {
         $converter = new CarveSetup();

@@ -9,6 +9,15 @@ use Shopware\Core\Framework\Context;
 
 class CarveIncludeRenderTest extends CarveIncludeTestCase
 {
+    public function testAMissingNestedIncludeIsReportedBelowTheRoot(): void
+    {
+        $root = $this->makeRoot(['en/page.crv' => "{{ ./gone.crv }}\n\n{{ ../shared/gone.crv }}\n\n{{ ../../gone.crv }}\n"]);
+
+        $result = $this->makeRenderer($root)->toHtmlWithIncludes("{{ en/page.crv }}\n", $this->privilegedAdmin());
+
+        self::assertSame(['en/page.crv', 'en/gone.crv', 'shared/gone.crv', CarveIncludeResult::OUTSIDE_ROOT], array_column($result->dependencies, 'path'));
+    }
+
     public function testAContainedIncludeExpandsAndIsReported(): void
     {
         $root = $this->makeRoot([

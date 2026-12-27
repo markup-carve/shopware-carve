@@ -13,39 +13,16 @@ use MarkupCarve\Carve\Extension\Output\Attribute;
 use MarkupCarve\Carve\Extension\Output\Element;
 use MarkupCarve\Carve\Extension\Output\OutputNode;
 use MarkupCarve\Carve\Extension\Output\Text;
+use MarkupCarve\Carve\Extension\SmartQuotes;
 use MarkupCarve\Carve\Extension\Tabs;
 
 /**
  * The 0.1 bundled extensions this plugin enabled, rebuilt on carve-php 0.2 means until the engine's
- * extension catalog ships them: spoiler, details, code group, list table, diagram fences, external
- * link attributes and locale quotes. Tabs use the engine's standard `carve.tabs` family.
+ * extension catalog ships them: spoiler, details, code group, list table, diagram fences and external
+ * link attributes. Tabs and locale quotes use the engine's `carve.tabs` and `carve.smartQuotes`.
  */
 class CarveHostExtensions
 {
-    /**
-     * @var array<string, array{string, string, string, string}>
-     */
-    private const QUOTES = [
-        'de' => ["\u{201E}", "\u{201C}", "\u{201A}", "\u{2018}"],
-        'de-CH' => ["\u{00AB}", "\u{00BB}", "\u{2039}", "\u{203A}"],
-        'fr' => ["\u{00AB}\u{00A0}", "\u{00A0}\u{00BB}", "\u{2039}\u{00A0}", "\u{00A0}\u{203A}"],
-        'pl' => ["\u{201E}", "\u{201D}", "\u{201A}", "\u{2019}"],
-        'ru' => ["\u{00AB}", "\u{00BB}", "\u{201E}", "\u{201C}"],
-        'ja' => ["\u{300C}", "\u{300D}", "\u{300E}", "\u{300F}"],
-        'zh' => ["\u{300C}", "\u{300D}", "\u{300E}", "\u{300F}"],
-        'sv' => ["\u{201D}", "\u{201D}", "\u{2019}", "\u{2019}"],
-        'da' => ["\u{201E}", "\u{201C}", "\u{201A}", "\u{2018}"],
-        'fi' => ["\u{201D}", "\u{201D}", "\u{2019}", "\u{2019}"],
-        'cs' => ["\u{201E}", "\u{201C}", "\u{201A}", "\u{2018}"],
-        'hu' => ["\u{201E}", "\u{201D}", "\u{201A}", "\u{2019}"],
-        'it' => ["\u{00AB}", "\u{00BB}", "\u{201C}", "\u{201D}"],
-        'es' => ["\u{00AB}", "\u{00BB}", "\u{201C}", "\u{201D}"],
-        'pt' => ["\u{00AB}", "\u{00BB}", "\u{201C}", "\u{201D}"],
-        'nb' => ["\u{00AB}", "\u{00BB}", "\u{2018}", "\u{2019}"],
-        'nn' => ["\u{00AB}", "\u{00BB}", "\u{2018}", "\u{2019}"],
-        'uk' => ["\u{00AB}", "\u{00BB}", "\u{201E}", "\u{201C}"],
-    ];
-
     public function register(CarveSetup $setup): void
     {
         $setup->addExtension(...Tabs::bundle()->definitions());
@@ -90,59 +67,12 @@ class CarveHostExtensions
     }
 
     /**
-     * Rewrites the engine's English typographic quotes to the quote style of a locale. Text inside
-     * `code`, `pre`, `kbd`, `samp`, `script` and `style` keeps its characters.
+     * Gives the quotes the engine set the quote style of a locale. Apostrophes and quote characters the
+     * author typed keep their form.
      */
     public function smartQuotes(CarveSetup $setup, string $locale): void
     {
-        $quotes = self::QUOTES[$locale] ?? self::QUOTES[explode('-', $locale)[0]] ?? null;
-        if ($quotes === null) {
-            return;
-        }
-        $setup->addPostProcessor(static fn (string $html): string => self::requote($html, $quotes));
-    }
-
-    /**
-     * @param string $html
-     * @param array{string, string, string, string} $quotes
-     */
-    public static function requote(string $html, array $quotes): string
-    {
-        $parts = preg_split('/(<[^>]*>)/', $html, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$html];
-        $verbatim = 0;
-        $singleOpen = 0;
-        foreach ($parts as $index => $part) {
-            if ($part !== '' && $part[0] === '<') {
-                if (preg_match('#^<(/?)(code|pre|kbd|samp|script|style)\b#i', $part, $tag) === 1) {
-                    $verbatim = max(0, $verbatim + ($tag[1] === '/' ? -1 : 1));
-                }
-
-                continue;
-            }
-            if ($verbatim > 0 || $part === '') {
-                continue;
-            }
-            $out = '';
-            foreach (mb_str_split($part) as $char) {
-                if ($char === "\u{201C}") {
-                    $out .= $quotes[0];
-                } elseif ($char === "\u{201D}") {
-                    $out .= $quotes[1];
-                } elseif ($char === "\u{2018}") {
-                    $singleOpen++;
-                    $out .= $quotes[2];
-                } elseif ($char === "\u{2019}" && $singleOpen > 0) {
-                    // A closing single quote only where one was opened; otherwise it is an apostrophe.
-                    $singleOpen--;
-                    $out .= $quotes[3];
-                } else {
-                    $out .= $char;
-                }
-            }
-            $parts[$index] = $out;
-        }
-
-        return implode('', $parts);
+        $setup->addExtension(...SmartQuotes::bundle($locale)->definitions());
     }
 
     private function disclosure(string $class, CarveHookCall $call, string $default): Element

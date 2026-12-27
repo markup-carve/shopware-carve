@@ -16,6 +16,7 @@ use MarkupCarve\Carve\Extension\Output\Element;
 use MarkupCarve\Carve\Extension\Output\Fragment;
 use MarkupCarve\Carve\Extension\Output\OutputNode;
 use MarkupCarve\Carve\Extension\Output\Text;
+use MarkupCarve\Carve\Extension\QuoteGlyphs;
 use MarkupCarve\Carve\Extension\RenderHost;
 use MarkupCarve\Carve\Options;
 
@@ -42,7 +43,26 @@ final class CarveHookCall
 
     public function argument(): string
     {
-        return trim($this->form === 'fence' ? $this->source['body'] : CarveTree::text($this->node));
+        return trim($this->form === 'fence' ? $this->source['body'] : CarveTree::text($this->node, $this->quotes()));
+    }
+
+    /**
+     * The argument without smart typography, for hooks that look it up or copy it.
+     */
+    public function literalArgument(): string
+    {
+        return trim($this->form === 'fence' ? $this->source['body'] : CarveTree::literal($this->node));
+    }
+
+    private function quotes(): ?QuoteGlyphs
+    {
+        foreach ($this->options->extensions as $extension) {
+            if ($extension->quotes !== null) {
+                return $extension->quotes;
+            }
+        }
+
+        return null;
     }
 
     public function childrenHtml(): string

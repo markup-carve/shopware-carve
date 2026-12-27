@@ -59,7 +59,7 @@ class CarveResources
     private function resource(CarveHookCall $call, string $type, SalesChannelContext $context): string
     {
         $this->cacheTags->dispatch(new AddCacheTagEvent('carve-resources'));
-        $argument = $call->argument();
+        $argument = $call->literalArgument();
         $html = $this->escape($argument);
         if ($type === 'icon' && $this->twig !== null && preg_match('/^[a-z][a-z0-9-]{0,63}$/D', $argument) === 1) {
             try {

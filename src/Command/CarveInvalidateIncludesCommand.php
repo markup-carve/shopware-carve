@@ -36,7 +36,6 @@ class CarveInvalidateIncludesCommand extends Command
                 return Command::INVALID;
             }
         }
-        $paths = array_map(static fn (string $path): string => implode('/', array_filter(explode('/', $path), static fn (string $part): bool => $part !== '' && $part !== '.')), $paths);
         $tags = $paths === [] ? [CarveIncludeCache::ALL] : array_map($this->cache->pathTag(...), $paths);
         $this->invalidator->invalidate($tags, true);
         $output->writeln('Invalidated Carve include dependencies.');

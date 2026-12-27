@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MarkupCarve\Shopware\Service;
 
 use Closure;
+use MarkupCarve\Carve\Ast\Node\Document;
 use MarkupCarve\Carve\Carve;
 use MarkupCarve\Carve\Include\IncludeDependency;
 use Shopware\Core\Framework\Context;
@@ -102,18 +103,24 @@ class CarveRenderer
         $prepare?->__invoke($document);
 
         $warnings = [];
+        $indexes = [];
         foreach ($parsed->diagnostics as $diagnostic) {
             if (!str_starts_with($diagnostic->code->value, 'include-')) {
                 continue;
             }
-            $text = $diagnostic->file === null ? $source : $this->includedText($diagnostic->file);
-            $at = CarveLintWarning::fromDiagnostic($diagnostic, $text ?? '');
+            $file = $diagnostic->file ?? '';
+            if (!array_key_exists($file, $indexes)) {
+                $text = $diagnostic->file === null ? $source : $this->includedText($diagnostic->file);
+                $indexes[$file] = $text === null ? null : new CarveLineIndex($text);
+            }
+            $lines = $indexes[$file];
+            $at = CarveLintWarning::fromDiagnostic($diagnostic, $lines ?? '');
             $warnings[] = [
                 'rule' => $diagnostic->code->value,
                 'message' => $diagnostic->message,
                 'file' => $this->includeGate->containedIdentity($diagnostic->file),
-                'line' => $text === null ? 0 : $at->line,
-                'column' => $text === null ? 0 : $at->column,
+                'line' => $lines === null ? 0 : $at->line,
+                'column' => $lines === null ? 0 : $at->column,
             ];
         }
 
@@ -122,10 +129,34 @@ class CarveRenderer
             expanded: true,
             warnings: $warnings,
             dependencies: array_map(fn (IncludeDependency $dependency): array => [
-                'path' => $this->includeGate->containedIdentity($dependency->file ?? $dependency->path) ?? CarveIncludeResult::OUTSIDE_ROOT,
+                'path' => $this->includeGate->containedIdentity($dependency->file ?? self::missingPath($dependency)) ?? CarveIncludeResult::OUTSIDE_ROOT,
                 'resolved' => $dependency->read,
             ], Carve::includeDependencies($document)),
         );
+    }
+
+    /**
+     * An unread include keeps the path its directive spells, which is relative to the including file.
+     */
+    private static function missingPath(IncludeDependency $dependency): string
+    {
+        $path = str_replace('\\', '/', $dependency->path);
+        if ($dependency->from === null || str_starts_with($path, '/') || preg_match('/^[A-Za-z]:/', $path) === 1) {
+            return $dependency->path;
+        }
+        $parts = [];
+        foreach (explode('/', dirname($dependency->from) . '/' . $path) as $part) {
+            if ($part === '' || $part === '.') {
+                continue;
+            }
+            if ($part === '..' && $parts !== [] && end($parts) !== '..') {
+                array_pop($parts);
+            } else {
+                $parts[] = $part;
+            }
+        }
+
+        return implode('/', $parts);
     }
 
     /**
@@ -188,7 +219,7 @@ class CarveRenderer
      *
      * @throws \MarkupCarve\Shopware\Service\CarveWriterUnavailable
      */
-    public static function write(string $target, string $source): string
+    public static function write(string $target, Document|string $source): string
     {
         $writers = Carve::writers();
         $target = $target === 'text' ? 'plain' : $target;
@@ -196,6 +227,6 @@ class CarveRenderer
             throw new CarveWriterUnavailable($target);
         }
 
-        return $writers->write($target, Carve::parse($source));
+        return $writers->write($target, is_string($source) ? Carve::parse($source) : $source);
     }
 }

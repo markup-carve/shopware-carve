@@ -50,8 +50,11 @@ class FragmentNamespace implements ResetInterface
         }
         foreach ($document->getElementsByTagName('*') as $element) {
             $href = $element->getAttribute('href');
-            if (str_starts_with($href, '#') && isset($ids[substr($href, 1)])) {
-                $element->setAttribute('href', '#' . $ids[substr($href, 1)]);
+            if (str_starts_with($href, '#')) {
+                $fragment = explode(':~:', substr($href, 1), 2)[0];
+                if (isset($ids[$fragment]) || isset($ids[rawurldecode($fragment)])) {
+                    $element->setAttribute('href', '#' . $prefix . substr($href, 1));
+                }
             }
             self::rewriteReferences($element, $ids);
         }

@@ -30,17 +30,18 @@ class CarvePreviewLinter
      */
     public function lint(string $source, CarveSetup $setup, string $html, bool $referenceChecks = true): array
     {
+        $lines = new CarveLineIndex($source);
         $warnings = [];
         foreach (Carve::lint($source, $setup->lintOptions()) as $diagnostic) {
             // The preview checks fragments against its own rendered ids below.
             if ($diagnostic->code->value === 'broken-fragment-link' || (!$referenceChecks && in_array($diagnostic->code->value, self::REFERENCE_RULES, true))) {
                 continue;
             }
-            $warnings[] = CarveLintWarning::fromDiagnostic($diagnostic, $source);
+            $warnings[] = CarveLintWarning::fromDiagnostic($diagnostic, $lines);
         }
         $rules = $setup->option('rules');
         if (!is_array($rules) || ($rules['broken-fragment-link'] ?? null) !== RuleState::Off) {
-            array_push($warnings, ...$this->fragmentWarnings($source, $setup, $html));
+            array_push($warnings, ...$this->fragmentWarnings($source, $lines, $setup, $html));
         }
         usort($warnings, static fn (CarveLintWarning $a, CarveLintWarning $b): int => [$a->line, $a->column] <=> [$b->line, $b->column]);
 
@@ -50,7 +51,7 @@ class CarvePreviewLinter
     /**
      * @return list<\MarkupCarve\Shopware\Service\CarveLintWarning>
      */
-    private function fragmentWarnings(string $source, CarveSetup $setup, string $html): array
+    private function fragmentWarnings(string $source, CarveLineIndex $lines, CarveSetup $setup, string $html): array
     {
         if (!str_contains($source, '#')) {
             return [];
@@ -98,7 +99,7 @@ class CarvePreviewLinter
                 continue;
             }
             $warnings[] = CarveLintWarning::at(
-                $source,
+                $lines,
                 $node->pos->startOffset,
                 $node->pos->endOffset,
                 'broken-fragment-link',

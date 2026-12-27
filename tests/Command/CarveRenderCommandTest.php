@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 class CarveRenderCommandTest extends TestCase
@@ -35,6 +36,39 @@ class CarveRenderCommandTest extends TestCase
         $this->trees = [];
 
         parent::tearDown();
+    }
+
+    public function testEveryTargetKeepsConsoleTagsInTheContent(): void
+    {
+        foreach (['--html', '--md', '--plain', '--term'] as $target) {
+            $tester = new CommandTester(new CarveRenderCommand());
+            $tester->execute(['source' => '-', '--text-input' => "```xml\n<info>OK</info>\n```\n", $target => true]);
+
+            self::assertStringContainsString($target === '--html' ? '&lt;info&gt;OK&lt;/info&gt;' : '<info>OK</info>', $tester->getDisplay(), $target);
+        }
+    }
+
+    public function testEveryTargetExpandsIncludes(): void
+    {
+        $root = $this->makeTree(['shared.crv' => "Included.\n", 'book/main.crv' => "{{ ../shared.crv }}\n"]);
+        foreach (['--html', '--md', '--plain', '--term'] as $target) {
+            $tester = new CommandTester(new CarveRenderCommand());
+            $tester->execute(['source' => $root . '/book/main.crv', '--include-root' => $root, $target => true]);
+
+            self::assertStringContainsString('Included.', $tester->getDisplay(), $target);
+            self::assertStringNotContainsString('{{', $tester->getDisplay(), $target);
+        }
+    }
+
+    public function testAnUnreadableFileFails(): void
+    {
+        $root = $this->makeTree([]);
+        foreach ([$root . '/missing.crv', $root] as $source) {
+            $tester = new CommandTester(new CarveRenderCommand());
+
+            self::assertSame(Command::FAILURE, $tester->execute(['source' => $source]));
+            self::assertStringContainsString('is not readable', $tester->getDisplay());
+        }
     }
 
     public function testAFileInputRootsInclusionAtItsOwnDirectory(): void

@@ -36,7 +36,7 @@ class CarveIncludeGate
      */
     public const CONFIG_KEY = 'ShopwareCarve.config.includeRoot';
 
-    private bool $built = false;
+    private ?string $built = null;
 
     private ?IncludeResolver $resolver = null;
 
@@ -100,13 +100,17 @@ class CarveIncludeGate
      */
     private function build(): void
     {
-        if ($this->built) {
+        $configured = $this->systemConfig->get(self::CONFIG_KEY);
+        $configured = is_string($configured) && trim($configured) !== '' ? $configured : '';
+        if ($this->built === $configured) {
             return;
         }
-        $this->built = true;
+        $this->built = null;
+        $this->resolver = null;
+        $this->root = null;
+        if ($configured === '') {
+            $this->built = '';
 
-        $configured = $this->systemConfig->get(self::CONFIG_KEY);
-        if (!is_string($configured) || trim($configured) === '') {
             return;
         }
 
@@ -119,5 +123,6 @@ class CarveIncludeGate
             throw new RuntimeException(self::CONFIG_KEY . ': ' . $exception->getMessage(), 0, $exception);
         }
         $this->root = rtrim((string)realpath($configured), DIRECTORY_SEPARATOR);
+        $this->built = $configured;
     }
 }

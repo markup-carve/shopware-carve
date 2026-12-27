@@ -33,6 +33,9 @@ class CarveIncludeCache
 
     public function pathTag(string $path): string
     {
+        // A missing file keeps the directive's spelling, such as `./part.crv`.
+        $path = implode('/', array_filter(explode('/', $path), static fn (string $part): bool => $part !== '' && $part !== '.'));
+
         return self::ALL . '-' . hash('sha256', $this->gate->root() . '/' . $path);
     }
 }
