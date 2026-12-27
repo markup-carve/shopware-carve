@@ -435,10 +435,10 @@ class CarveCommerce implements ResetInterface
     private function productImage(SalesChannelProductEntity $product, string $name): string
     {
         $media = $product->getCover()?->getMedia();
-        $url = $media?->getUrl();
+        $url = $media?->getUrl() ?? '';
         if (
             $media === null || $media->isPrivate() || !str_starts_with($media->getMimeType() ?? '', 'image/')
-            || !is_string($url) || preg_match('~^(?:https?://|/(?!/))[^\s]+$~i', $url) !== 1
+            || preg_match('~^(?:https?://|/(?!/))[^\s]+$~i', $url) !== 1
         ) {
             return '';
         }
