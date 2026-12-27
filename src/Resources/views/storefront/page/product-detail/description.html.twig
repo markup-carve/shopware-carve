@@ -2,12 +2,13 @@
 
 {% block page_product_detail_description %}
     {% set carveSource = product.translated.customFields.carve_body ?? product.customFields.carve_body ?? null %}
+    {% set hasCarve = carveSource|trim != '' %}
     {% set carvePlacement = config('ShopwareCarve.config.productPlacement') ?? 'append' %}
-    {% if carveSource and carvePlacement == 'before' %}
+    {% if hasCarve and carvePlacement == 'before' %}
         <div class="carve-content carve-product-description">{{ carveSource|carve_ctx(context) }}</div>
     {% endif %}
-    {% if not carveSource or carvePlacement != 'replace' %}{{ parent() }}{% endif %}
-    {% if carveSource and carvePlacement != 'before' %}
+    {% if not hasCarve or carvePlacement != 'replace' %}{{ parent() }}{% endif %}
+    {% if hasCarve and carvePlacement != 'before' %}
         <div class="carve-content carve-product-description">{{ carveSource|carve_ctx(context) }}</div>
     {% endif %}
 {% endblock %}
