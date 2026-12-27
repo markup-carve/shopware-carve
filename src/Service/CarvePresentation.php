@@ -27,12 +27,13 @@ class CarvePresentation
             },
             'color' => self::color(...),
             'unit' => self::unit(...),
-            'coupon' => self::coupon(...),
             'countdown' => self::countdown(...),
-            'video' => self::video(...),
         ];
         foreach ($inline as $name => $render) {
             $setup->on('inline', $name, static fn (CarveHookCall $call): string => $render($call->argument()));
+        }
+        foreach (['coupon' => self::coupon(...), 'video' => self::video(...)] as $name => $render) {
+            $setup->on('inline', $name, static fn (CarveHookCall $call): string => $render($call->literalArgument()));
         }
         $setup->on('inline', 'badge', static function (CarveHookCall $call): string {
             [$label, $inlineVariant] = array_pad(explode('|', $call->argument(), 2), 2, '');

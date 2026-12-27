@@ -6,6 +6,7 @@ namespace MarkupCarve\Shopware\Service;
 
 use Closure;
 use MarkupCarve\Carve\Ast\Attributed;
+use MarkupCarve\Carve\Ast\Enum\SmartPunctuationKind;
 use MarkupCarve\Carve\Ast\Node;
 use MarkupCarve\Carve\Ast\Node\Abbreviation;
 use MarkupCarve\Carve\Ast\Node\BlockExtension;
@@ -30,6 +31,7 @@ use MarkupCarve\Carve\Ast\Node\Tag;
 use MarkupCarve\Carve\Ast\Node\Text;
 use MarkupCarve\Carve\Ast\Node\Xref;
 use MarkupCarve\Carve\Ast\NodeWalker;
+use MarkupCarve\Carve\Extension\QuoteGlyphs;
 
 final class CarveTree
 {
@@ -57,7 +59,20 @@ final class CarveTree
         return CarveSetup::claimed($node) ?? $node;
     }
 
-    public static function text(Node $node): string
+    public static function text(Node $node, ?QuoteGlyphs $quotes = null): string
+    {
+        return self::plain($node, false, $quotes);
+    }
+
+    /**
+     * Like text(), but with `--`, `...` and quotes as typed: for SKUs, codes and other identifiers.
+     */
+    public static function literal(Node $node): string
+    {
+        return self::plain($node, true);
+    }
+
+    private static function plain(Node $node, bool $literal, ?QuoteGlyphs $quotes = null): string
     {
         if ($node instanceof Text || $node instanceof Code || $node instanceof LiteralInline) {
             return $node->value;
@@ -78,7 +93,7 @@ final class CarveTree
             return "\u{00A0}";
         }
         if ($node instanceof SmartPunctuation) {
-            return $node->glyph;
+            return $literal ? $node->source : self::glyph($node, $quotes);
         }
         if ($node instanceof Math) {
             return $node->value;
@@ -100,11 +115,26 @@ final class CarveTree
         $text = '';
         foreach ($children as $kid) {
             if ($kid instanceof Node) {
-                $text .= self::text($kid);
+                $text .= self::plain($kid, $literal, $quotes);
             }
         }
 
         return $text;
+    }
+
+    private static function glyph(SmartPunctuation $node, ?QuoteGlyphs $quotes): string
+    {
+        if ($quotes === null) {
+            return $node->glyph;
+        }
+
+        return match ($node->kind) {
+            SmartPunctuationKind::LeftDoubleQuote => $quotes->openDouble,
+            SmartPunctuationKind::RightDoubleQuote => $quotes->closeDouble,
+            SmartPunctuationKind::LeftSingleQuote => $quotes->openSingle,
+            SmartPunctuationKind::RightSingleQuote => $quotes->closeSingle,
+            default => $node->glyph,
+        };
     }
 
     public static function attribute(Node $node, string $name): ?string

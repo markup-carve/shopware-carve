@@ -24,7 +24,7 @@ final readonly class CarveLintRules
     {
         $states = [];
         $invalid = [];
-        foreach (preg_split('/\R/', is_string($value) ? $value : '') ?: [] as $line) {
+        foreach (preg_split('/\r\n|\r|\n/', is_string($value) ? $value : '') ?: [] as $line) {
             $line = trim($line);
             if ($line === '' || str_starts_with($line, '#')) {
                 continue;

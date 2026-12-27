@@ -36,7 +36,7 @@ class ProductInlineMatcher
     public function register(CarveSetup $setup): void
     {
         $setup->on('inline', 'product', function (CarveHookCall $call): ?string {
-            $sku = $call->argument();
+            $sku = $call->literalArgument();
             if ($sku === '') {
                 return null;
             }

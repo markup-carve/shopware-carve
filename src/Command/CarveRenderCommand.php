@@ -5,17 +5,14 @@ declare(strict_types=1);
 namespace MarkupCarve\Shopware\Command;
 
 use MarkupCarve\Carve\Carve;
-use MarkupCarve\Carve\Include\FileResolver;
-use MarkupCarve\Carve\Include\IncludeFailure;
-use MarkupCarve\Carve\Include\IncludeRequest;
-use MarkupCarve\Carve\Include\IncludeResolver;
-use MarkupCarve\Carve\Include\IncludeResponse;
 use MarkupCarve\Carve\Option\Includes;
 use MarkupCarve\Carve\Options;
+use MarkupCarve\Shopware\Service\CarveFileIncludes;
 use MarkupCarve\Shopware\Service\CarveRenderer;
 use MarkupCarve\Shopware\Service\CarveWriterUnavailable;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -49,8 +46,13 @@ class CarveRenderCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $src = $this->readSource($input);
         $errors = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
+        $src = $this->readSource($input);
+        if ($src === false) {
+            $errors->writeln(sprintf('<error>File "%s" is not readable.</error>', OutputFormatter::escape((string)$input->getArgument('source'))));
+
+            return Command::FAILURE;
+        }
 
         $target = match (true) {
             (bool)$input->getOption('md') => 'markdown',
@@ -58,27 +60,21 @@ class CarveRenderCommand extends Command
             (bool)$input->getOption('term') => 'ansi',
             default => 'html',
         };
-        if ($target !== 'html') {
+        $options = new Options(includes: $this->buildIncludes($input));
+        if ($target === 'html') {
+            $result = Carve::renderWithDiagnostics($src, $options);
+            $rendered = $result->html;
+        } else {
+            $result = Carve::parseWithDiagnostics($src, $options);
             try {
-                $output->write(CarveRenderer::write($target, $src));
+                $rendered = CarveRenderer::write($target, $result->tree);
             } catch (CarveWriterUnavailable $exception) {
                 $errors->writeln('<error>' . $exception->getMessage() . '</error>');
 
                 return Command::FAILURE;
             }
-
-            return Command::SUCCESS;
         }
-
-        $includes = $this->buildIncludes($input);
-        if ($includes === null) {
-            $output->write(Carve::render($src));
-
-            return Command::SUCCESS;
-        }
-
-        $result = Carve::renderWithDiagnostics($src, new Options(includes: new Includes($includes['resolver'], $includes['file'] ?? null)));
-        $output->write($result->html);
+        $output->write($rendered, false, OutputInterface::OUTPUT_RAW);
 
         // A refused directive renders as the literal text it is, which reads
         // like prose somebody typed, so silence would hide a real error.
@@ -97,43 +93,20 @@ class CarveRenderCommand extends Command
      * relative directive resolves against the document's own directory, not
      * the root, so a widened root still reads a sibling the way the author
      * wrote it.
-     *
-     * @return array{resolver: \MarkupCarve\Carve\Include\IncludeResolver, file?: string}|null
      */
-    private function buildIncludes(InputInterface $input): ?array
+    private function buildIncludes(InputInterface $input): ?Includes
     {
         $source = $this->sourcePath($input);
         $flag = $input->getOption('include-root');
         if (is_string($flag) && $flag !== '') {
-            $expanded = realpath($flag);
-            $root = $expanded === false ? $flag : $expanded;
+            $root = realpath($flag) ?: $flag;
         } elseif ($source !== null) {
-            $root = realpath(dirname($source));
-            if ($root === false) {
-                return null;
-            }
+            $root = dirname($source);
         } else {
             return null;
         }
 
-        $prefix = rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
-        if ($source !== null && !str_starts_with($source, $prefix)) {
-            // A relative directive resolves against the source's directory, which lies outside the root.
-            return [
-                'resolver' => new class implements IncludeResolver {
-                    public function resolve(IncludeRequest $request): IncludeResponse
-                    {
-                        return new IncludeResponse(failure: IncludeFailure::OutsideRoot);
-                    }
-                },
-            ];
-        }
-        $includes = ['resolver' => FileResolver::forRoot($root)];
-        if ($source !== null) {
-            $includes['file'] = str_replace(DIRECTORY_SEPARATOR, '/', substr($source, strlen($prefix)));
-        }
-
-        return $includes;
+        return CarveFileIncludes::below($root, $source);
     }
 
     /**
@@ -151,7 +124,7 @@ class CarveRenderCommand extends Command
         return $real === false || !is_file($real) ? null : $real;
     }
 
-    private function readSource(InputInterface $input): string
+    private function readSource(InputInterface $input): string|false
     {
         $source = (string)$input->getArgument('source');
         $inline = $input->getOption('text-input');
@@ -159,9 +132,9 @@ class CarveRenderCommand extends Command
             return $inline;
         }
         if ($source === '-') {
-            return (string)file_get_contents('php://stdin');
+            return file_get_contents('php://stdin');
         }
 
-        return (string)file_get_contents($source);
+        return is_dir($source) ? false : @file_get_contents($source);
     }
 }

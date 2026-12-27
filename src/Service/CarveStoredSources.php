@@ -75,8 +75,10 @@ class CarveStoredSources
     {
         foreach ($entities as $entity) {
             [$table, $idColumn, $versionColumn, $field] = self::field($entity);
+            // The type tells a JSON null apart from the string "null", which look the same once unquoted.
             $query = "SELECT LOWER(HEX($idColumn)) AS id, LOWER(HEX(language_id)) AS language, description,"
-                . ' JSON_UNQUOTE(JSON_EXTRACT(custom_fields, :path)) AS carve'
+                . ' JSON_UNQUOTE(JSON_EXTRACT(custom_fields, :path)) AS carve,'
+                . ' JSON_TYPE(JSON_EXTRACT(custom_fields, :path)) AS carve_type'
                 . " FROM $table WHERE $versionColumn = :version AND description IS NOT NULL AND description <> ''"
                 . " ORDER BY $idColumn, language_id";
             foreach ($this->connection->iterateAssociative($query, ['path' => '$.' . $field, 'version' => Uuid::fromHexToBytes(Defaults::LIVE_VERSION)]) as $row) {
@@ -84,7 +86,7 @@ class CarveStoredSources
 
                 yield [
                     'source' => new CarveStoredSource($entity, (string)$row['id'], (string)$row['language'], $field, (string)$row['description']),
-                    'carve' => is_string($carve) && $carve !== 'null' ? $carve : null,
+                    'carve' => is_string($carve) && ($row['carve_type'] ?? 'NULL') !== 'NULL' ? $carve : null,
                 ];
             }
         }

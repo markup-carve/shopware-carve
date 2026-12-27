@@ -18,6 +18,42 @@ use PHPUnit\Framework\TestCase;
 
 class CarveSetupTest extends TestCase
 {
+    public function testLocaleQuotesLeaveApostrophesAndTypedQuotesAlone(): void
+    {
+        $setup = new CarveSetup();
+        (new CarveHostExtensions())->smartQuotes($setup, 'de');
+        (new CarvePresentation())->register($setup);
+
+        self::assertSame("<p>\u{201A}it\u{2019}s nice\u{2018}</p>", trim($setup->render("'it's nice'")));
+        self::assertSame("<p>\u{201E}Sehr gut\u{201C}</p>", trim($setup->render("\u{201E}Sehr gut\u{201C}")));
+        self::assertStringContainsString("\u{201E}neu\u{201C}</span>", $setup->render(':badge["neu"]'));
+    }
+
+    public function testExternalLinkAttributesReachAutolinks(): void
+    {
+        $setup = new CarveSetup();
+        (new CarveHostExtensions())->externalLinks($setup, 'nofollow noopener', '_blank');
+
+        $html = $setup->render("<https://example.com/a> <https://example.com/b>{rel=me} <me@example.com>\n");
+
+        self::assertStringContainsString('<a href="https://example.com/a" rel="nofollow noopener" target="_blank">', $html);
+        self::assertStringContainsString('<a href="https://example.com/b" rel="me" target="_blank">', $html);
+        self::assertStringContainsString('<a href="mailto:me@example.com">', $html);
+    }
+
+    public function testTabMarkupMatchesTheStorefrontStyles(): void
+    {
+        $setup = new CarveSetup();
+        (new CarveHostExtensions())->register($setup);
+        $html = $setup->render(":::: tabs\n::: tab \"One\"\nFirst\n:::\n::: tab \"Two\"\nSecond\n:::\n::::\n");
+        $styles = (string)file_get_contents(__DIR__ . '/../../src/Resources/app/storefront/src/scss/base.scss');
+
+        self::assertMatchesRegularExpression('~<div class="tabs"[^>]*><input type="radio"[^>]*><label for="[^"]+">~', $html);
+        self::assertStringContainsString('<div class="tab-panel"', $html);
+        self::assertStringContainsString('.tabs > input:nth-of-type(#{$i}):checked ~ .tab-panel:nth-of-type(#{$i})', $styles);
+        self::assertStringContainsString('.tabs > input:nth-of-type(n + 9) ~ .tab-panel', $styles);
+    }
+
     public function testTheFirstHookWithHtmlWinsAndANullKeepsTheCoreRendering(): void
     {
         $setup = new CarveSetup();

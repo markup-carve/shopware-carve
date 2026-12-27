@@ -397,7 +397,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // Code groups (CodeGroupExtension) and tabs (TabsExtension)
+    // Code groups and tabs
     // Both extensions emit a CSS radio-tab pattern - all inputs+labels come first,
     // then all panels as siblings. The Kth radio controls the Kth panel via
     // nth-of-type selectors. No JavaScript required.
@@ -410,9 +410,8 @@
     //     <div class="code-group-panel"><pre>...</pre></div>
     //     ... (more panels) ...
     //   </div>
-    // TabsExtension emits the same shape with classes:
-    //   tabs / tabs-radio / tabs-label / tabs-panel
-    //   and name="tabset-N".
+    // carve-php's `carve.tabs` emits the same shape inside <div class="tabs">, but
+    // its inputs and labels carry no class and its panels are .tab-panel.
     // -------------------------------------------------------------------------
 
     .code-group,
@@ -426,7 +425,7 @@
 
     // Radios drive the state but stay visually hidden (still focusable).
     .code-group-radio,
-    .tabs-radio {
+    .tabs > input {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -436,7 +435,7 @@
 
     // Tab strip: underline-style tabs.
     .code-group-label,
-    .tabs-label {
+    .tabs > label {
         display: inline-block;
         padding: .6rem 1.1rem;
         cursor: pointer;
@@ -451,14 +450,14 @@
     }
 
     .code-group-radio:checked + .code-group-label,
-    .tabs-radio:checked + .tabs-label {
+    .tabs > input:checked + label {
         color: #2b6cb0;
         border-bottom-color: #2b6cb0;
     }
 
     // Keyboard focus ring (radio is hidden, so show it on the paired label).
     .code-group-radio:focus-visible + .code-group-label,
-    .tabs-radio:focus-visible + .tabs-label {
+    .tabs > input:focus-visible + label {
         outline: 2px solid #2b6cb0;
         outline-offset: -2px;
         border-radius: .25rem;
@@ -466,13 +465,13 @@
 
     // Panels: full-width separator under the tab strip.
     .code-group-panel,
-    .tabs-panel {
+    .tabs > .tab-panel {
         display: none;
         border-top: 1px solid #e3e3e8;
     }
 
     // Generic tabs hold prose -> pad it; trim stray outer margins.
-    .tabs-panel {
+    .tabs > .tab-panel {
         padding: 1rem;
 
         > :first-child { margin-top: 0; }
@@ -486,12 +485,17 @@
     }
 
     // Map the Kth radio to the Kth panel. Panels come after ALL inputs+labels as
-    // siblings, so we use nth-of-type on both the radio and the panel. Supports
-    // up to 8 tabs; add more entries here if deeper groups are needed.
+    // siblings, so we use nth-of-type on both the radio and the panel. Switches
+    // up to 8 tabs; a larger group shows all its panels, so none is unreachable.
     @for $i from 1 through 8 {
         .code-group-radio:nth-of-type(#{$i}):checked ~ .code-group-panel:nth-of-type(#{$i}),
-        .tabs-radio:nth-of-type(#{$i}):checked ~ .tabs-panel:nth-of-type(#{$i}) {
+        .tabs > input:nth-of-type(#{$i}):checked ~ .tab-panel:nth-of-type(#{$i}) {
             display: block;
         }
+    }
+
+    .code-group-radio:nth-of-type(n + 9) ~ .code-group-panel,
+    .tabs > input:nth-of-type(n + 9) ~ .tab-panel {
+        display: block;
     }
 }

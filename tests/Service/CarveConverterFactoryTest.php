@@ -33,4 +33,14 @@ class CarveConverterFactoryTest extends TestCase
         self::assertStringNotContainsString('target=', $de);
         self::assertNotSame($factory->signature('de-shop', 'de-DE'), $factory->signature('en-shop', 'en-GB'));
     }
+
+    public function testSymbolValuesKeepMultibyteCharacters(): void
+    {
+        $config = $this->createStub(SystemConfigService::class);
+        $config->method('get')->willReturnCallback(
+            static fn (string $key): ?string => $key === 'ShopwareCarve.config.symbols' ? "brand=Åland\r\nfood=🍅\nlast=x" : null,
+        );
+
+        self::assertSame('<p>Åland 🍅 x</p>', trim((new CarveConverterFactory($config))->create()->render(':brand: :food: :last:')));
+    }
 }

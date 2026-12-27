@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MarkupCarve\Shopware\Service;
 
 use MarkupCarve\Carve\Ast\Node;
+use MarkupCarve\Carve\Ast\Node\Autolink;
 use MarkupCarve\Carve\Ast\Node\Document;
 use MarkupCarve\Carve\Ast\Node\Link;
 use MarkupCarve\Carve\Ast\Value\Attributes;
@@ -22,9 +23,9 @@ final readonly class ExternalLinksTransform implements ViewTransform
         return ViewRewrite::document($view, $this->rewrite(...), true);
     }
 
-    private function rewrite(Node $node): ?Link
+    private function rewrite(Node $node): Link|Autolink|null
     {
-        if (!$node instanceof Link || $node->href === null || preg_match('#^https?://[^/?\\#\\s]#i', $node->href) !== 1) {
+        if ((!$node instanceof Link && !$node instanceof Autolink) || $node->href === null || preg_match('#^https?://[^/?\\#\\s]#i', $node->href) !== 1) {
             return null;
         }
         $attrs = $node->attrs;

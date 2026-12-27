@@ -31,15 +31,15 @@ Render a product description in a Twig template:
 {{ product.translated.description | carve }}
 ```
 
-Use `carve_ctx` when content contains `:product[SKU]` references. See the [Twig filter reference](docs/reference.md#surfaces) for HTML, plain text, and Markdown output.
+Use `carve_ctx` when content contains `:product[SKU]` references. See the [Twig filter reference](https://github.com/markup-carve/shopware-carve/blob/main/docs/reference.md#surfaces) for HTML, plain text, and Markdown output.
 
 ## Documentation
 
 - [Carve documentation](https://markup-carve.github.io/carve/)
-- [Installation, configuration, and integration reference](docs/reference.md)
-- [Authoring and commerce elements](docs/authoring.md)
-- [Shared content with includes](docs/includes.md)
-- [Security](docs/security.md)
-- [Transactional mail](docs/mail.md)
-- [Custom elements](docs/custom-elements.md)
-- [Gallery](GALLERY.md)
+- [Installation, configuration, and integration reference](https://github.com/markup-carve/shopware-carve/blob/main/docs/reference.md)
+- [Authoring and commerce elements](https://github.com/markup-carve/shopware-carve/blob/main/docs/authoring.md)
+- [Shared content with includes](https://github.com/markup-carve/shopware-carve/blob/main/docs/includes.md)
+- [Security](https://github.com/markup-carve/shopware-carve/blob/main/docs/security.md)
+- [Transactional mail](https://github.com/markup-carve/shopware-carve/blob/main/docs/mail.md)
+- [Custom elements](https://github.com/markup-carve/shopware-carve/blob/main/docs/custom-elements.md)
+- [Gallery](https://github.com/markup-carve/shopware-carve/blob/main/GALLERY.md)

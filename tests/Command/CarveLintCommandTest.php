@@ -15,6 +15,23 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 class CarveLintCommandTest extends TestCase
 {
+    public function testAFileOutsideTheIncludeRootReportsItsDirectives(): void
+    {
+        $base = sys_get_temp_dir() . '/carve-lint-outside-' . bin2hex(random_bytes(4));
+        mkdir($base . '/root', 0777, true);
+        file_put_contents($base . '/main.crv', "{{ part.crv }}\n");
+        file_put_contents($base . '/root/part.crv', "Text.\n");
+        $tester = new CommandTester(new CarveLintCommand($this->renderer(), $this->createStub(CarveStoredSources::class)));
+        $status = $tester->execute(['paths' => [$base . '/main.crv'], '--include-root' => $base . '/root']);
+        unlink($base . '/main.crv');
+        unlink($base . '/root/part.crv');
+        rmdir($base . '/root');
+        rmdir($base);
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertStringContainsString('include-outside-root', $tester->getDisplay());
+    }
+
     public function testStoredFieldsAreLintedPerEntity(): void
     {
         $sources = $this->createMock(CarveStoredSources::class);

@@ -91,7 +91,7 @@ class CarveConverterFactory
     {
         $configured = $this->get('symbols', $salesChannelId);
         $symbols = [];
-        foreach (preg_split('/\R/', is_string($configured) ? $configured : '') ?: [] as $line) {
+        foreach (preg_split('/\r\n|\r|\n/', is_string($configured) ? $configured : '') ?: [] as $line) {
             if (!str_contains($line, '=')) {
                 continue;
             }

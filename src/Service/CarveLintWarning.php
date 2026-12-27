@@ -24,10 +24,10 @@ final class CarveLintWarning
 
     /**
      * @param \MarkupCarve\Carve\Diagnostics\Diagnostic $diagnostic
-     * @param string $source The text the diagnostic's byte range points into.
+     * @param \MarkupCarve\Shopware\Service\CarveLineIndex|string $source The text the diagnostic's byte range points into; pass one index when locating several.
      * @param string|null $file
      */
-    public static function fromDiagnostic(Diagnostic $diagnostic, string $source, ?string $file = null): self
+    public static function fromDiagnostic(Diagnostic $diagnostic, CarveLineIndex|string $source, ?string $file = null): self
     {
         return self::at(
             $source,
@@ -39,14 +39,11 @@ final class CarveLintWarning
         );
     }
 
-    public static function at(string $source, int $start, int $end, string $rule, string $message, ?string $file = null): self
+    public static function at(CarveLineIndex|string $source, int $start, int $end, string $rule, string $message, ?string $file = null): self
     {
-        $start = max(0, min($start, strlen($source)));
-        $before = substr($source, 0, $start);
-        $lineStart = strrpos($before, "\n");
-        $column = mb_strlen($lineStart === false ? $before : substr($before, $lineStart + 1), 'UTF-8') + 1;
+        [$start, $line, $column] = (is_string($source) ? new CarveLineIndex($source) : $source)->locate($start);
 
-        return new self(substr_count($before, "\n") + 1, $column, $rule, $message, $start, max($start, $end), $file);
+        return new self($line, $column, $rule, $message, $start, max($start, $end), $file);
     }
 
     /**

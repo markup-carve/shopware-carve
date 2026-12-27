@@ -10,6 +10,18 @@ use PHPUnit\Framework\TestCase;
 
 class CarvePresentationTest extends TestCase
 {
+    public function testCodesAndVideoIdsKeepTheirHyphens(): void
+    {
+        $converter = new CarveSetup();
+        (new CarvePresentation())->register($converter);
+
+        $html = $converter->render(':coupon[BLACK--FRIDAY] :video[youtube:abc--123456] :badge[a--b]');
+
+        self::assertStringContainsString('data-code="BLACK--FRIDAY"', $html);
+        self::assertStringContainsString('data-video-id="abc--123456"', $html);
+        self::assertStringContainsString("a\u{2013}b</span>", $html);
+    }
+
     public function testBadgeVariantAndTextAreBounded(): void
     {
         $converter = new CarveSetup();
