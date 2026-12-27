@@ -5,7 +5,7 @@
             @update:value="updateSource" @update:model-value="updateSource" />
         <details>
             <summary>Formatting help and insert tools</summary>
-            <p><code>*bold*</code>, <code>/italic/</code>, <code>_underline_</code>, <code>[label](url)</code>.
+            <p><code>*bold*</code>, <code>/italic/</code>, <code>{_underline_}</code>, <code>[label](url)</code>.
                 Use a blank line before lists. Headings start with <code>#</code>.</p>
             <sw-entity-single-select v-if="acl.can('product.viewer')" v-model:value="productId" entity="product"
                 label="Product" :disabled="disabled" />

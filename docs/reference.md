@@ -19,7 +19,7 @@ render itself (`CarveHostExtensions`). They are pure PHP and need no extra JavaS
 | `::: spoiler "Title"`, `:spoiler[text]` | The block becomes `<details class="spoiler">` (collapsed, no JavaScript); the inline form becomes `<span class="spoiler">text</span>`. |
 | `::: list-table` | A nested bullet list becomes a `<table>`; `{header-rows=N}` on the block makes the first N rows `<th scope="col">` cells. |
 | `::: code-group` | Labeled fences (` ```bash [npm] `) become a CSS radio-tab group with `code-group-radio`, `code-group-label` and `code-group-panel` classes. |
-| External links | Absolute `http`/`https` links get `rel` and `target` from the `externalLinksNofollow` and `externalLinksNewTab` settings (default `rel="nofollow noopener" target="_blank"`). A `rel` or `target` the author set wins. |
+| External links | Absolute `http`/`https` links and `<https://...>` autolinks get `rel` and `target` from the `externalLinksNofollow` and `externalLinksNewTab` settings (default `rel="nofollow noopener" target="_blank"`). A `rel` or `target` the author set wins. |
 
 Not available in 0.2: bare URLs are text (write `<https://example.com>`), and the 0.1 table of
 contents extension has no replacement yet.
@@ -261,8 +261,9 @@ Locations read `entity:id:languageId:field:line:column`.
 `--check` fails without changing them, and `--align-tables` pads pipe-table
 cells so the columns line up. Pass `-` to read stdin. The canonical form writes
 every thematic break as `***`, table headers as `|=` cells, and cell alignment
-inside the cell's braces (`|={>} Price |`), so it also migrates the deprecated
-`|=>` prefixes, which stop parsing in 0.2.0.
+inside the cell's braces (`|={>} Price |`). It does not migrate the 0.1 prefixes
+`|=<`, `|=~` and `|=>`: since 0.2.0 the sign after `|=` is cell text. Rewrite
+`|=> Price |` as `|={>} Price |` by hand.
 
 ```bash
 bin/console carve:fmt --check --align-tables content/*.crv
@@ -524,9 +525,9 @@ should edit this setting. Never populate it from user-authored content.
 ### smartQuotes
 
 carve-php 0.2 always writes English typographic quotes in HTML. When `true`, the plugin rewrites
-them to the quote style of `smartQuotesLocale` (for example `„...“` for `de`). Apostrophes and text
-inside `code`, `pre`, `kbd`, `samp`, `script` and `style` keep their characters. Only affects HTML
-output (`|carve`, `|carve_ctx`).
+them to the quote style of `smartQuotesLocale` (for example `„...“` for `de`). Apostrophes, code,
+and quote characters typed as `„` or `“` stay as written. Only affects HTML output
+(`|carve`, `|carve_ctx`).
 
 Default: `false`.
 

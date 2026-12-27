@@ -105,11 +105,10 @@ This is a *premium* steel wire rope with /excellent/ flexibility.
 
 ## Load Specifications
 
-| Diameter | Min Break Load | Working Limit |
-|----------|----------------|---------------|
-| 6 mm     | 22 kN          | 4.4 kN        |
-| 8 mm     | 39 kN          | 7.8 kN        |
-| 10 mm    | 61 kN          | 12.2 kN       |
+|= Diameter |= Min Break Load |= Working Limit |
+| 6 mm      | 22 kN           | 4.4 kN         |
+| 8 mm      | 39 kN           | 7.8 kN         |
+| 10 mm     | 61 kN           | 12.2 kN        |
 
 ::: warning
 Never exceed the working load limit. Inspect the sling before every use.
