@@ -485,12 +485,17 @@
     }
 
     // Map the Kth radio to the Kth panel. Panels come after ALL inputs+labels as
-    // siblings, so we use nth-of-type on both the radio and the panel. Supports
-    // up to 8 tabs; add more entries here if deeper groups are needed.
+    // siblings, so we use nth-of-type on both the radio and the panel. Switches
+    // up to 8 tabs; a larger group shows all its panels, so none is unreachable.
     @for $i from 1 through 8 {
         .code-group-radio:nth-of-type(#{$i}):checked ~ .code-group-panel:nth-of-type(#{$i}),
         .tabs > input:nth-of-type(#{$i}):checked ~ .tab-panel:nth-of-type(#{$i}) {
             display: block;
         }
+    }
+
+    .code-group-radio:nth-of-type(n + 9) ~ .code-group-panel,
+    .tabs > input:nth-of-type(n + 9) ~ .tab-panel {
+        display: block;
     }
 }

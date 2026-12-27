@@ -51,6 +51,7 @@ class CarveSetupTest extends TestCase
         self::assertMatchesRegularExpression('~<div class="tabs"[^>]*><input type="radio"[^>]*><label for="[^"]+">~', $html);
         self::assertStringContainsString('<div class="tab-panel"', $html);
         self::assertStringContainsString('.tabs > input:nth-of-type(#{$i}):checked ~ .tab-panel:nth-of-type(#{$i})', $styles);
+        self::assertStringContainsString('.tabs > input:nth-of-type(n + 9) ~ .tab-panel', $styles);
     }
 
     public function testTheFirstHookWithHtmlWinsAndANullKeepsTheCoreRendering(): void
