@@ -375,7 +375,7 @@ class CarveCommerce implements ResetInterface
             return null;
         }
         $child = $paragraph->children[0];
-        if (!$child instanceof TypedNode) {
+        if (!$child instanceof InlineExtension) {
             return null;
         }
         $only = CarveTree::core($child);
@@ -388,7 +388,10 @@ class CarveCommerce implements ResetInterface
             return null;
         }
 
-        return new BlockExtension([], self::CARD, [$paragraph], '1', props: new JsonValue(json_encode(['sku' => $sku], JSON_THROW_ON_ERROR)));
+        // carve-php refuses a fallback that itself holds an extension.
+        $fallback = $paragraph->withChildren($child->fallback ?? []);
+
+        return new BlockExtension([], self::CARD, [$fallback], '1', props: new JsonValue(json_encode(['sku' => $sku], JSON_THROW_ON_ERROR)));
     }
 
     private function price(SalesChannelProductEntity $product, SalesChannelContext $context): string
