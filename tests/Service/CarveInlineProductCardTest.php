@@ -6,6 +6,7 @@ namespace MarkupCarve\Shopware\Tests\Service;
 
 use MarkupCarve\Shopware\Service\CarveCommerce;
 use MarkupCarve\Shopware\Service\CarveSetup;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Core\Content\Product\SalesChannel\SalesChannelProductCollection;
 use Shopware\Core\Content\Product\SalesChannel\SalesChannelProductEntity;
@@ -25,6 +26,31 @@ use Twig\Loader\ArrayLoader;
 class CarveInlineProductCardTest extends TestCase
 {
     public function testInlineCardUsesStorefrontCardTemplate(): void
+    {
+        $html = $this->renderCarve(':product[SKU]{.card}');
+        self::assertStringContainsString('<article class="storefront-card">SKU</article>', $html);
+        self::assertStringNotContainsString('<p>', $html);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function cardPlaces(): iterable
+    {
+        yield 'between paragraphs' => ["Before.\n\n:product[SKU]{.card}\n\nAfter."];
+        yield 'quote' => ['> :product[SKU]{.card}'];
+        yield 'admonition' => ["::: note\n:product[SKU]{.card}\n:::"];
+        yield 'claimed container' => ["::: {.app-block name=demo}\n:product[SKU]{.card}\n:::"];
+        yield 'more classes' => [':product[SKU]{.card .wide #top}'];
+    }
+
+    #[DataProvider('cardPlaces')]
+    public function testInlineCardRendersInEveryBlockPlace(string $source): void
+    {
+        self::assertStringContainsString('<article class="storefront-card">SKU</article>', $this->renderCarve($source));
+    }
+
+    private function renderCarve(string $source): string
     {
         $framework = Context::createDefaultContext();
         $context = $this->createStub(SalesChannelContext::class);
@@ -60,11 +86,9 @@ class CarveInlineProductCardTest extends TestCase
         );
         $converter = new CarveSetup();
         $commerce->register($converter, $context);
-        $document = $converter->parse(':product[SKU]{.card}');
+        $document = $converter->parse($source);
         $commerce->prepare($document, $context);
 
-        $html = $converter->render($document);
-        self::assertStringContainsString('<article class="storefront-card">SKU</article>', $html);
-        self::assertStringNotContainsString('<p>', $html);
+        return $converter->render($document);
     }
 }
