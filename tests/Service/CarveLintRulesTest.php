@@ -52,6 +52,13 @@ class CarveLintRulesTest extends TestCase
         self::assertNotContains('unused-link-reference-definition', $this->lintedRules('unused-link-reference-definition = off', $source));
     }
 
+    public function testMarkdownTableSeparatorRowIsReportedUnlessTurnedOff(): void
+    {
+        $source = "| a | b |\n|---|---|\n| 1 | 2 |\n";
+        self::assertContains('markdown-table-separator-row', $this->lintedRules(null, $source));
+        self::assertNotContains('markdown-table-separator-row', $this->lintedRules('markdown-table-separator-row = off', $source));
+    }
+
     public function testOnlyTheGlobalValueIsRead(): void
     {
         $config = $this->createStub(SystemConfigService::class);

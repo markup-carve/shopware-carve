@@ -22,6 +22,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Improvements
 
+- Require carve-php 0.2.4. Its lint reports the separator row of a Markdown table (`|---|---|`), so `lintOnSave` rejects such a table until the header cells use `|=` and the row is deleted, or `lintRules` has `markdown-table-separator-row = off` (#139).
+- The include options of `CarveSetup` accept `count`, the number of includes one expansion may read (#139).
 - The documentation lists every setting, names the methods a custom element can call and shows the current output (#136, #138).
 
 **Full Changelog**: https://github.com/markup-carve/shopware-carve/compare/0.2.2...0.2.3

@@ -1,4 +1,5 @@
 # 0.2.3
+- Erfordert carve-php 0.2.4. Das Prüfen beim Speichern lehnt jetzt Tabellen mit einer Markdown-Trennzeile wie |---|---| ab. Kopfzellen mit |= auszeichnen und die Zeile löschen oder in „Carve-Lint-Regeln“ markdown-table-separator-row = off setzen.
 - Die Inline-Produktkarte :product[SKU]{.card} funktioniert auch mit carve-php 0.2.4.
 - Tabs zeigen nur noch den gewählten Bereich statt aller Bereiche gleichzeitig.
 - Artikelnummern, Gutscheincodes und Video-IDs werden wie eingegeben verwendet, auch mit doppeltem Bindestrich.

@@ -1,4 +1,5 @@
 # 0.2.3
+- Requires carve-php 0.2.4. Lint on save now rejects tables with a Markdown separator row such as |---|---|. Mark the header cells with |= and delete the row, or set markdown-table-separator-row = off in "Carve lint rules".
 - The inline product card :product[SKU]{.card} keeps working with carve-php 0.2.4.
 - Tabs show only the selected panel instead of all panels at once.
 - SKUs, coupon codes and video IDs are used as typed, also with double hyphens.
