@@ -214,7 +214,7 @@ class CarveSetup
         }
 
         foreach (array_keys($value) as $key) {
-            if (!in_array($key, ['resolver', 'file', 'depth', 'bytes', 'maxDiagnostics'], true)) {
+            if (!in_array($key, ['resolver', 'file', 'depth', 'bytes', 'maxDiagnostics', 'count'], true)) {
                 throw new InvalidArgumentException('Unknown include option: ' . $key);
             }
         }
@@ -223,15 +223,17 @@ class CarveSetup
         $depth = $value['depth'] ?? null;
         $bytes = $value['bytes'] ?? null;
         $maxDiagnostics = $value['maxDiagnostics'] ?? null;
+        $count = $value['count'] ?? null;
         if (
             !($resolver instanceof IncludeResolver || $resolver instanceof Closure)
             || ($file !== null && !is_string($file)) || ($depth !== null && !is_int($depth))
             || ($bytes !== null && !is_int($bytes)) || ($maxDiagnostics !== null && !is_int($maxDiagnostics))
+            || ($count !== null && !is_int($count))
         ) {
             throw new InvalidArgumentException('Malformed include options.');
         }
 
-        return new Includes($resolver, $file, $depth, $bytes, $maxDiagnostics);
+        return new Includes($resolver, $file, $depth, $bytes, $maxDiagnostics, $count);
     }
 
     /**

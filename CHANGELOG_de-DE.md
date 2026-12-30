@@ -1,3 +1,13 @@
+# 0.2.3
+- Erfordert carve-php 0.2.4. Das Prüfen beim Speichern lehnt jetzt Tabellen mit einer Markdown-Trennzeile wie |---|---| ab. Kopfzellen mit |= auszeichnen und die Zeile löschen oder in „Carve-Lint-Regeln“ markdown-table-separator-row = off setzen.
+- Die Inline-Produktkarte :product[SKU]{.card} funktioniert auch mit carve-php 0.2.4.
+- Tabs zeigen nur noch den gewählten Bereich statt aller Bereiche gleichzeitig.
+- Artikelnummern, Gutscheincodes und Video-IDs werden wie eingegeben verwendet, auch mit doppeltem Bindestrich.
+- Carve-Inhalt aus reinen Leerzeichen blendet die Produktbeschreibung nicht mehr aus.
+- carve:convert ersetzt keine gespeicherte Carve-Quelle mehr, die aus dem Wort „null“ besteht.
+- carve:render löst Includes in jedem Ausgabeformat auf und meldet eine fehlende Datei als Fehler.
+- Ein geändertes Include-Verzeichnis gilt sofort.
+
 # 0.2.2
 - Erfordert carve-php 0.2.3. Acht Stil-Lint-Regeln sind jetzt standardmäßig aus, daher lehnt das Prüfen beim Speichern weniger Speichervorgänge ab.
 - Neue Einstellung „Carve-Lint-Regeln“ schaltet eine Lint-Regel für Vorschau, Prüfen beim Speichern und carve:lint ein oder aus, eine Zeile regel-id = on oder regel-id = off pro Regel.

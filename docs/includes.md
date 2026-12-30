@@ -18,7 +18,8 @@ use the page's renderer and sales-channel context.
 
 The root remains empty by default. The plugin never fetches remote include URLs.
 The engine rejects traversal and symlink escapes and limits recursion, expanded
-bytes, resolver calls, and diagnostics. See [Security](security.md).
+bytes, resolver calls, and diagnostics. One slot expands at most 1,000 includes,
+nested ones included. See [Security](security.md).
 
 Privileged editors can select shared files under **Formatting help and insert
 tools** in the Carve CMS editor. The catalog lists at most 500 `.crv` paths with

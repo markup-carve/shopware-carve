@@ -302,6 +302,9 @@ Migration notices, such as a `---` thematic break (`thematic-break-spelling`)
 or a deprecated alignment prefix such as `|=>` (`deprecated-cell-alignment`),
 count only for content whose frontmatter declares `carve: 0.1`. They block the
 save until the source is rewritten as `***` or `|={>}`.
+Since carve-php 0.2.4 a table with a Markdown separator row such as `|---|---|`
+is a finding too (`markdown-table-separator-row`) and blocks the save. Carve
+reads that row as table content: mark the header cells with `|=` and delete it.
 Layout overrides stored on products and categories (`slotConfig`) are not
 checked.
 
@@ -316,6 +319,9 @@ and `carve:lint`, one `rule-id = on` or `rule-id = off` per line. Lines that
 start with `#` are comments. The setting is read from the global plugin
 configuration (All Sales Channels), so the preview, the save check and the
 console report the same findings.
+
+`markdown-table-separator-row` is on by default since carve-php 0.2.4. Set
+`markdown-table-separator-row = off` to save such tables unchanged.
 
 ```text
 # style checks this shop wants
