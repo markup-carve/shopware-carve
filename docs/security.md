@@ -49,8 +49,8 @@ differs).
 | `<script>alert(document.cookie)</script>` | emitted verbatim, **runs - session/cookie theft** | `&lt;script&gt;...` escaped, inert |
 | `<img src=x onerror=alert(1)>` | verbatim, **onerror fires** | escaped, inert |
 | `[click](javascript:alert(1))` | often kept (Parsedown does), **runs on click** | `<a href="">click</a>` - scheme blanked |
-| `![x](data:text/html,<script>...>)` | data: image, **XSS vector** | `<img src="">` - scheme blanked |
-| `[hover]{onmouseover="alert(1)"}(/p)` | (attribute extensions may keep `onmouseover`) | `<span>hover</span>` - `on*` stripped |
+| `![x](data:text/html,<script>...>)` | data: image, **XSS vector** | `<img src="" alt="x">` - scheme blanked |
+| `[hover]{onmouseover="alert(1)"}(/p)` | (attribute extensions may keep `onmouseover`) | `<span>hover</span>(/p)` - `on*` stripped |
 | `[x](vbscript:msgbox(1))` | kept | `href=""` blanked |
 
 A naive injected `<script>` can never execute in Carve regardless of
