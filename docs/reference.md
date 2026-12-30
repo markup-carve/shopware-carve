@@ -8,9 +8,9 @@ versions and review the carve-php changelog before upgrading.
 ## Enabled extensions
 
 The plugin renders with carve-php 0.2. Admonitions, footnotes (including inline `^[...]` notes) and
-autolinks in angle brackets (`<https://example.com>`) are core Carve 0.2 syntax. carve-php 0.2 does
-not ship the rest of the 0.1 extension catalog yet, so the plugin registers these on every HTML
-render itself (`CarveHostExtensions`). They are pure PHP and need no extra JavaScript.
+autolinks in angle brackets (`<https://example.com>`) are core Carve 0.2 syntax. The plugin also
+registers these elements on every HTML render (`CarveHostExtensions`). They are pure PHP and need no
+extra JavaScript.
 
 | Element | What it does |
 |---|---|
@@ -21,8 +21,8 @@ render itself (`CarveHostExtensions`). They are pure PHP and need no extra JavaS
 | `::: code-group` | Labeled fences (` ```bash [npm] `) become a CSS radio-tab group with `code-group-radio`, `code-group-label` and `code-group-panel` classes. |
 | External links | Absolute `http`/`https` links and `<https://...>` autolinks get `rel` and `target` from the `externalLinksNofollow` and `externalLinksNewTab` settings (default `rel="nofollow noopener" target="_blank"`). A `rel` or `target` the author set wins. |
 
-Not available in 0.2: bare URLs are text (write `<https://example.com>`), and the 0.1 table of
-contents extension has no replacement yet.
+Bare URLs are text in Carve 0.2 (write `<https://example.com>`). The plugin does not turn on
+carve-php's other optional extensions, such as the table of contents.
 
 Config-driven elements (added only when enabled in the plugin settings): locale quotes
 (`ShopwareCarve.config.smartQuotes`), Mermaid diagrams (`ShopwareCarve.config.enableMermaid`),
@@ -150,7 +150,7 @@ See [`docs/mail.md`](mail.md) for the full setup. Short example:
 ```twig
 {# HTML part of a mail template #}
 {% set body %}
-## Order {{ order.orderNumber }}
+== Order {{ order.orderNumber }}
 
 Dear {{ order.orderCustomer.firstName|carve_escape }},
 
@@ -205,7 +205,7 @@ The `|carve_ugc` filter always uses:
 - **Comment profile** - headings, images, tables, footnotes, raw HTML blocks, divs,
   thematic breaks, and math are all denied and degrade to plain text. Only basic inline
   formatting and block-level paragraphs, lists, blockquotes, and code blocks are allowed.
-  External links get `rel="nofollow ugc"`. This is enforced unconditionally - the global
+  The `rel` of external links includes `nofollow ugc`. This is enforced unconditionally - the global
   `profile` config has no effect on `|carve_ugc`.
 
 Note: Shopware has a built-in product review system but no native Q&A. For Q&A rendering
@@ -468,6 +468,11 @@ Access the plugin settings via Admin - Extensions - My extensions - Carve - Conf
 | `ShopwareCarve.config.includeRoot` | empty | Absolute containment root for file includes. Empty keeps every directive literal. See File includes below. |
 | `ShopwareCarve.config.lintOnSave` | `false` | Reject admin and API saves whose Carve source has lint findings. See Surface 12. |
 | `ShopwareCarve.config.lintRules` | empty | Turn lint rules on or off, one `rule-id = on` or `rule-id = off` per line. See Surface 13. |
+| `ShopwareCarve.config.externalLinksNofollow` | `true` | Add `nofollow` to external links. See Enabled extensions above. |
+| `ShopwareCarve.config.externalLinksNewTab` | `true` | Open external links in a new tab. |
+| `ShopwareCarve.config.productPlacement` | `append` | Place product copy after (`append`) or `before` the description, or `replace` the description. |
+| `ShopwareCarve.config.categoryPlacement` | `before` | Place category copy `before` or `after` the CMS layout. |
+| `ShopwareCarve.config.krokiUrl` | `https://kroki.io/plantuml/svg` | Kroki PlantUML endpoint, for example a self-hosted one. |
 
 ### File includes
 

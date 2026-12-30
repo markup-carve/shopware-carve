@@ -40,7 +40,7 @@ classes to the theme's stylesheet.
 
 `CarveHookCall` gives a hook the claimed element: `argument()` (its plain text, or
 the fence body), `childrenHtml()`, `title()` and `titleHtml()` for a quoted div
-title, `attribute()`, `hasClass()` and `fallbackHtml()`. For a block, register a
+title, `attribute()`, `hasClass()` and `fallback()` (the core rendering as an output node). For a block, register a
 `div` hook. Block attributes precede the opener:
 
 ```carve
@@ -55,8 +55,9 @@ document transform: `CarveSetup::addTransform()` takes a
 `MarkupCarve\Carve\Extension\DocumentTransform` that runs on a copy of the resolved
 tree before HTML rendering. `CarveCommerce` uses one to turn a paragraph that holds
 only `:product[SKU]{.card}` into the storefront card. A transform that adds an
-extension node must register it with `CarveSetup::addExtension()` and declare it with
-`CarveTree::declare()`.
+extension node must register it with `CarveSetup::addExtension()` and declare it by
+returning the document from `Document::withExtensions()`. The node's fallback must hold
+core nodes only: carve-php refuses a fallback that contains another extension.
 
 ## Integration points
 
@@ -88,8 +89,8 @@ release; `CarveSetup` keeps that change out of the hooks.
 
 ## Possible extensions
 
-Further shop-specific elements could include ratings, variant choices, galleries,
-translation-backed price notes, coupon controls, or consent-aware video embeds.
+Further shop-specific elements could include size guides, store locators, or
+bundle offers.
 Use existing core templates or native storefront components where they already
 handle cart state, customer permissions, or consent.
 

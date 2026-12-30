@@ -5,8 +5,8 @@ roaster ("Carve Coffee Roasters"). Each shows one of the plugin's surfaces
 rendering real Carve markup. The flagship product is *Ethiopia Yirgacheffe -
 Washed*; a *Precision Hand Grinder* is used for the inline product reference.
 
-Every image is the genuine renderer output - the same `CarveRenderer` /
-carve-js code paths the plugin ships. Where a surface has no native storefront
+Every image is the genuine renderer output - the same `CarveRenderer` code
+path the plugin ships. Where a surface has no native storefront
 page (the manufacturer field), that is called out explicitly below.
 
 > The Carve source uses single `*` for bold and `/` for italic (Carve syntax,
@@ -88,12 +88,12 @@ out-of-stock SKUs degrade to inert text rather than throwing.
 
 ---
 
-## Category custom field `carve_body` (Surface 4)
+## Category custom field `carve_category_body` (Surface 4)
 
 Rich landing copy at the top of a category listing: an italic lead, a `note`
 admonition, and a bold bullet list.
 
-![Category carve_body on the storefront](docs/img/04-category-carve-body.png)
+![Category carve_category_body on the storefront](docs/img/04-category-carve-body.png)
 
 ```carve
 = Single-Origin Coffees
@@ -170,8 +170,7 @@ farm, the process, and the cupping score.
 ## Admin live preview (Surface 6)
 
 While editing a Carve CMS element, the config modal shows the raw source and a
-live preview whose HTML is byte-identical to the storefront (carve-js and
-carve-php share a cross-implementation test corpus). The admin preview shows the
+live preview rendered by the same PHP converter as the storefront. The admin preview shows the
 structural HTML; the storefront theme adds the callout/table styling.
 
 ![Admin live preview of a Carve element](docs/img/05-admin-live-preview.png)
@@ -184,8 +183,8 @@ With `renderReviews` enabled, review text renders through `|carve_ugc` using the
 hardened **comment profile**. Basic formatting survives; everything risky
 degrades to inert text. In this review:
 
-- `*best*` and `/floral/` render as bold/italic, and the bare URL becomes a link.
-- A `## heading` is denied and shown as literal text.
+- `*best*` and `/floral/` render as bold/italic, and the URL in angle brackets becomes a link.
+- A `== heading` is denied and shown as literal text (`## ...`).
 - An image is denied and shown as a `[img: ...]` placeholder.
 - A raw `<script>` is escaped to inert text - never executed.
 
@@ -193,7 +192,7 @@ degrades to inert text. In this review:
 
 ```carve
 The *best* Yirgacheffe I've brewed at home --- super /floral/, exactly the jasmine
-note in the tasting notes. Full brew log here: https://example.com/brewlog
+note in the tasting notes. Full brew log here: <https://example.com/brewlog>
 
 == I tried to sneak in a heading
 
@@ -226,7 +225,7 @@ Good news --- your coffee is on its way. Here's what's in the box:
 Grind just before brewing and use water at 94 °C for the brightest cup.
 :::
 
-Track your parcel: https://example.com/track/CARVE-1042
+Track your parcel: <https://example.com/track/CARVE-1042>
 
 Thanks for buying direct,
 The Carve Coffee Roasters team

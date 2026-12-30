@@ -1,7 +1,6 @@
 # Carve demo shop (Shopware 6.7, DDEV) — reproduction guide
 
-This guide reproduces a Shopware 6.7 demo shop with `shopware-carve` (plus `carve-php` and
-`carve-js`) installed and every surface seeded and browser-verified.
+This guide reproduces a Shopware 6.7 demo shop with `shopware-carve` (plus `carve-php`) installed and every surface seeded and browser-verified.
 
 ## 1. Scaffold the DDEV project
 
@@ -21,10 +20,9 @@ DDEV containers do not see host paths outside the project, so the path repos mus
 **inside** the project. This demo used the **copy** approach (not symlink, not host-path repos):
 
 ```bash
-# copy the three pre-1.0 clones into the project
+# copy the two pre-1.0 clones into the project
 cp -r /path/to/carve-php       _pkgs/carve-php
 cp -r /path/to/shopware-carve  _pkgs/shopware-carve
-cp -r /path/to/carve-js        _pkgs/carve-js
 ```
 
 Add to the demo root `composer.json`:
@@ -52,16 +50,12 @@ ddev exec bin/console database:migrate --all ShopwareCarve
 ddev exec php -r "require 'vendor/autoload.php'; var_dump(class_exists('MarkupCarve\\Carve\\Carve'));"
 ```
 
-## 3. Admin (carve-js live preview) + storefront build
+## 3. Admin + storefront build
 
-`@markup-carve/carve` is not on npm; install it from the local clone into the plugin's admin module
-first (the build picks it up from `vendor/markup-carve/shopware-carve/...administration/node_modules`):
+The live preview is rendered by the PHP endpoint, so the admin build needs no Carve npm package:
 
 ```bash
 ddev exec bin/console bundle:dump
-ddev exec bash -c 'cd custom/plugins/ShopwareCarve/src/Resources/app/administration 2>/dev/null \
-  || cd vendor/markup-carve/shopware-carve/src/Resources/app/administration; \
-  npm install /var/www/html/_pkgs/carve-js'
 ddev exec bin/build-administration.sh
 ddev exec bin/build-storefront.sh
 ddev exec bin/console assets:install
@@ -153,27 +147,21 @@ Screenshots saved under `carve-demo/_screenshots/`:
 
 ## 7. Configuration (plugin settings)
 
-The plugin exposes four settings at Admin > Extensions > My Extensions > Configure (or
-`#/sw/extension/config/ShopwareCarve`):
-
-| Setting | Key | Default | Notes |
-|---|---|---|---|
-| Safe mode (hardened HTML) | `ShopwareCarve.config.safeMode` | off | Strips raw HTML in Carve source |
-| Admin live preview | `ShopwareCarve.config.livePreview` | on | Shows byte-identical preview pane in the CMS element config sidebar |
-| Smart quotes (typographic) | `ShopwareCarve.config.smartQuotes` | off | Replaces straight ASCII `"..."` with locale-specific typographic quotes |
-| Smart-quote language | `ShopwareCarve.config.smartQuotesLocale` | (none) | Locale code: `en`, `de`, `de-ch`, `fr`, `es`, etc. |
+The settings are at Admin > Extensions > My Extensions > Configure (or
+`#/sw/extension/config/ShopwareCarve`). The [reference](docs/reference.md#configuration) lists every
+key with its default.
 
 ### Verified behaviors
 
 **Icon:** the plugin tile in Extensions > My Extensions shows the Carve icon (green leaf/C on dark
 background), not a blank placeholder.
 
-**Configure screen:** all four fields render under the "Carve rendering" card with help-icon tooltips.
+**Configure screen:** the fields render under the "Carve rendering" card with help-icon tooltips.
 The smart-quote language dropdown lists English, German (de), German (Switzerland), French, Spanish,
 and more.
 
 **Smart quotes (German):** with Smart quotes ON and language set to `de`, straight double-quotes
-`"hello"` in a product's `carve_body` render as German low-9/high-6 quotes `„hello"` on the
+`"hello"` in a product's `carve_body` render as German low-9/high-6 quotes `„hello“` on the
 storefront. Verified on CARVE-A (cache cleared after save).
 
 **Live preview toggle:** setting Admin live preview OFF saves `{"_value":false}` to
@@ -187,7 +175,7 @@ Screenshots saved under `carve-demo/_screenshots/config/`:
 | File | Surface |
 |------|---------|
 | `01-extensions-icon.png` | My Extensions - Carve tile with icon |
-| `02-configure-screen.png` | Configure screen - all four settings visible |
+| `02-configure-screen.png` | Configure screen |
 | `03-smart-quotes-de.png` | Storefront CARVE-A - German typographic quotes |
 | `05-live-preview-off.png` | Configure - Admin live preview toggled OFF |
 | `06-live-preview-on.png` | Configure - Admin live preview ON (final state) |
