@@ -1,3 +1,12 @@
+# 0.2.3
+- The inline product card :product[SKU]{.card} keeps working with carve-php 0.2.4.
+- Tabs show only the selected panel instead of all panels at once.
+- SKUs, coupon codes and video IDs are used as typed, also with double hyphens.
+- Whitespace-only Carve no longer hides the product description.
+- carve:convert no longer replaces a stored Carve source that is the word "null".
+- carve:render expands includes for every output format and reports a missing file as an error.
+- A changed include root takes effect at once.
+
 # 0.2.2
 - Requires carve-php 0.2.3. Eight style lint rules are now off by default, so lint on save rejects fewer saves.
 - New setting "Carve lint rules" turns a lint rule on or off for the preview, lint on save and carve:lint, one rule-id = on or rule-id = off per line.

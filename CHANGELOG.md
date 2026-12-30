@@ -5,6 +5,27 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-30
+
+### Fixes
+
+- A paragraph that holds only `:product[SKU]{.card}` keeps its storefront card with carve-php 0.2.4, which refuses the fallback the card used before. Without this version the card turns into plain text there (#137).
+- Tabs show only the selected panel. The styles did not match the markup, so every panel was visible at once. Groups of more than eight tabs show all panels (#136).
+- SKUs, coupon codes and video IDs are used as typed. `BLACK--FRIDAY` was looked up with an en dash (#136).
+- `carve:convert` no longer replaces a stored source that is the word `null` without `--overwrite` (#136).
+- Symbol values with multibyte characters no longer crash the preview (#136).
+- Whitespace-only Carve no longer hides the product description, and the source `0` is rendered (#136).
+- `carve:render` keeps text such as `<info>`, expands includes for `--md`, `--plain` and `--term`, and fails for a missing file. `carve:lint --include-root` rejects files outside the root, as `carve:render` does (#136).
+- A changed or cleared `includeRoot` takes effect in a running process, and `carve:includes:invalidate` reaches pages with a missing include that is written as `./part.crv` or sits inside an included file (#136).
+- Links to encoded headings such as `#Caf%C3%A9` and to text fragments work inside a CMS slot (#136).
+- Localized quotes leave apostrophes and typed quotation marks alone, and the external link settings also apply to `<https://...>` links (#136).
+
+### Improvements
+
+- The documentation lists every setting, names the methods a custom element can call and shows the current output (#136, #138).
+
+**Full Changelog**: https://github.com/markup-carve/shopware-carve/compare/0.2.2...0.2.3
+
 ## [0.2.2] - 2026-12-19
 
 ### Improvements
